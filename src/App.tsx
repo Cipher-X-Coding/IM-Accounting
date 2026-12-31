@@ -199,7 +199,7 @@ export default function App() {
   ]
 
   return (
-    <div className="app">
+    <div className={`app${navCompact ? ' nav-compact' : ''}`}>
       <aside className="sidebar">
         <div className="brand"><LogoMark /><div><h1>تراز</h1><p>{db.settings.businessName} · Taraz Books</p></div></div>
         <nav className="nav">
@@ -549,8 +549,8 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
       <span>نمایش <b className="num">{faNum(list.length)}</b> فاکتور</span>
       <span className="spacer" />
       <span>جمع صادرشده: <b className="num">{moneyShort(footTotal)}</b></span>
-      <span>وصول‌شده: <b className="num" style={{ color: 'var(--green)' }}>{moneyShort(footPaid)}</b></span>
-      <span>مانده: <b className="num" style={{ color: footRem > 0 ? 'var(--red)' : 'var(--ink)' }}>{moneyShort(footRem)}</b></span>
+      <span className="fb-sec">وصول‌شده: <b className="num" style={{ color: 'var(--green)' }}>{moneyShort(footPaid)}</b></span>
+      <span className="fb-sec">مانده: <b className="num" style={{ color: footRem > 0 ? 'var(--red)' : 'var(--ink)' }}>{moneyShort(footRem)}</b></span>
     </div>}
   </div>
 }
@@ -674,8 +674,8 @@ function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, on
       <span>نمایش <b className="num">{faNum(curList.length)}</b> {tab === 'ledger' ? 'تراکنش' : tab === 'exp' ? 'هزینه' : 'درآمد'}</span>
       <span className="spacer" />
       {tab === 'ledger' ? <>
-        <span>ورودی: <b className="num" style={{ color: 'var(--green)' }}>{moneyShort(ledIn)}</b></span>
-        <span>خروجی: <b className="num" style={{ color: 'var(--red)' }}>{moneyShort(ledOut)}</b></span>
+        <span className="fb-sec">ورودی: <b className="num" style={{ color: 'var(--green)' }}>{moneyShort(ledIn)}</b></span>
+        <span className="fb-sec">خروجی: <b className="num" style={{ color: 'var(--red)' }}>{moneyShort(ledOut)}</b></span>
         <span>خالص: <b className="num">{ledIn < ledOut ? '− ' : ''}{moneyShort(Math.abs(ledIn - ledOut))}</b></span>
       </> : <span>جمع کل: <b className="num" style={{ color: tab === 'exp' ? 'var(--red)' : 'var(--green)' }}>{moneyShort(sumTab)}</b></span>}
     </div>}

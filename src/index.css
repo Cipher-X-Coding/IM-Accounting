@@ -1002,3 +1002,12 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   100%{background-position:-130% 0,0 0}
 }
 @media (prefers-reduced-motion:reduce){.ph-mask,.ph-word{animation:none}}
+
+/* ——— Mobile: summary bar docks between the FABs, synced with nav compact ——— */
+@media(max-width:760px){
+  .inv-footbar{bottom:calc(98px + env(safe-area-inset-bottom));margin-inline:60px;padding:9px 12px;gap:3px 12px;font-size:12px;transition:bottom .35s cubic-bezier(.22,1,.36,1)}
+  .app.nav-compact .inv-footbar{bottom:calc(66px + env(safe-area-inset-bottom))}
+}
+@media(max-width:560px){
+  .inv-footbar .fb-sec{display:none}
+}
