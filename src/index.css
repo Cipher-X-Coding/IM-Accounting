@@ -325,3 +325,20 @@ h2,h3{letter-spacing:-.2px}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* ===== اعداد کامل: جا شدن تمیز در کارت‌های فشرده ===== */
+.kpi .val{font-size:clamp(17px,1.45vw,21px);overflow-wrap:anywhere;line-height:1.5}
+.stat-mini>div{min-width:0}
+.stat-mini b{font-size:12.5px;overflow-wrap:anywhere;line-height:1.55}
+.cash-pill strong{display:block;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.cash-pill .trend{overflow-wrap:anywhere;line-height:1.6}
+.hbar{grid-template-columns:105px 1fr 165px}
+.hbar b{white-space:normal;overflow-wrap:anywhere;font-size:12.5px;line-height:1.55}
+.donut-legend .li b{overflow-wrap:anywhere;text-align:left;line-height:1.5}
+.acct-card .num,.client-card .num{overflow-wrap:anywhere}
+.list-row b.num{white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.5}
+td .row-sub{overflow-wrap:anywhere}
+@media(max-width:760px){
+  .kpi .val{font-size:16px}
+  .hbar{grid-template-columns:88px 1fr 130px}
+}

@@ -6,21 +6,10 @@ export const faNum = (n: number | string): string => {
 }
 export const toFaDigits = (s: string | number) => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]).replace(/,/g, '٬').replace(/\./g, '٫')
 export const money = (n: number) => `${faNum(n)} تومان`
-/** compact: 1_200_000 -> ۱٫۲ م تومان ; 2_500_000_000 -> ۲٫۵ میلیارد تومان */
+/** اعداد کامل و خوانا — بدون کوتاه‌سازی: 1_200_000 -> ۱٬۲۰۰٬۰۰۰ تومان */
 export const moneyShort = (n: number): string => {
-  const abs = Math.abs(n)
   const sign = n < 0 ? '−' : ''
-  if (abs >= 1_000_000_000) {
-    const v = abs / 1_000_000_000
-    return `${sign}${toFaDigits(v >= 10 ? Math.round(v) : (Math.round(v * 10) / 10).toString().replace(/\.0$/, ''))} میلیارد تومان`
-  }
-  if (abs >= 1_000_000) {
-    const v = abs / 1_000_000
-    const s = v >= 100 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toString().replace(/\.0$/, '')
-    return `${sign}${toFaDigits(s)} م تومان`
-  }
-  if (abs >= 1_000) return `${sign}${faNum(abs)} تومان`
-  return `${sign}${faNum(abs)} تومان`
+  return `${sign}${faNum(Math.abs(n))} تومان`
 }
 export const clampMoneyInput = (v: string) => Number(v.replace(/[^\d]/g, '')) || 0
 
