@@ -294,48 +294,42 @@ function Dashboard(props: any) {
 
     <section className="card hero-fin">
       <div className="hero-head">
-        <div><h3>عملکرد مالی {curMonthName}</h3><p>درآمد، هزینه و سود واقعی ماه جاری — دریافت و پرداخت نقدی</p></div>
+        <div><h3>عملکرد مالی {curMonthName}</h3><p>درآمد و هزینه ماه جاری، و سود خالص واقعی بعد از همه هزینه‌ها</p></div>
         <button className="btn btn-ghost btn-sm" onClick={() => onGo('reports')}><IconChart width={15} height={15} /> گزارش سود و زیان</button>
       </div>
-      <div className="hero-grid">
-        <div className="hero-stat">
+      <div className="perf-cols">
+        <div className="perf-col perf-income">
           <div className="h-label"><span className="dot" style={{ background: '#0E7C66' }} /> درآمد این ماه <Delta cur={curIncome} prev={prevIncome} /></div>
           <div className="h-val" style={{ color: 'var(--green)' }}><CountUp value={curIncome} format={moneyShort} /></div>
-          <div className="h-sub">{faNum(cashShare)}% از مشتریان دریافت شده{otherIncMonth > 0 ? ` · ${moneyShort(otherIncMonth)} سایر درآمد` : ''}</div>
+          <div className="h-sub">دریافت از مشتریان: {money(cashInMonth)}<br />سایر درآمدها: {money(otherIncMonth)}</div>
         </div>
-        <div className="hero-stat">
+        <div className="perf-col perf-expense">
           <div className="h-label"><span className="dot" style={{ background: '#F04438' }} /> هزینه این ماه <Delta cur={curExpense} prev={prevExpense} invert /></div>
           <div className="h-val" style={{ color: 'var(--red)' }}><CountUp value={curExpense} format={moneyShort} /></div>
-          <div className="h-sub">بیشترین خرج: {expMonthCats[0] ? `${expMonthCats[0][0]} · ${moneyShort(expMonthCats[0][1])} (${faNum(topExpShare)}%)` : '—'}</div>
-        </div>
-        <div className="hero-profit-col">
-          <div className="ring-wrap">
-            <svg width="78" height="78" viewBox="0 0 96 96" style={{ transform: 'rotate(-90deg)' }}>
-              <circle cx="48" cy="48" r={ringR} fill="none" stroke="#EEF0EE" strokeWidth="9" />
-              <circle cx="48" cy="48" r={ringR} fill="none" stroke={profit >= 0 ? '#0E7C66' : '#F04438'} strokeWidth="9" strokeLinecap="round" strokeDasharray={ringC} strokeDashoffset={ringOffset} style={{ transition: 'stroke-dashoffset .9s cubic-bezier(.22,.8,.32,1)' }} />
-            </svg>
-            <div className="ring-center"><b style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{curIncome ? faNum(margin) + '%' : '—'}</b><small>حاشیه سود</small></div>
-          </div>
-          <div className="hero-stat" style={{ border: 0, padding: 0, flex: 1, minWidth: 0 }}>
-            <div className="h-label"><span className="dot" style={{ background: profit >= 0 ? '#0E7C66' : '#F04438' }} /> سود خالص این ماه <Delta cur={profit} prev={prevIncome - prevExpense} /></div>
-            <div className="h-val" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profit} format={moneyShort} /></div>
-            <div className="h-sub">مانده بعد از همه هزینه‌های ماه</div>
-          </div>
+          <div className="h-sub">بیشترین خرج: {expMonthCats[0] ? `${expMonthCats[0][0]} · ${moneyShort(expMonthCats[0][1])}` : '—'}<br />{faNum(db.expenses.filter((e: Expense) => monthKeyOf(e.date) === mk).length)} قلم هزینه در این ماه</div>
         </div>
       </div>
-      <div className="hero-split">
-        {curIncome > 0 ? <>
-          <div className="split-text">به ازای هر <b>100 تومان</b> درآمد: <b style={{ color: 'var(--red)' }}>{faNum(expShare)} تومان هزینه</b> · <b style={{ color: 'var(--green)' }}>{faNum(Math.max(0, 100 - expShare))} تومان سود</b></div>
-          <div className="split-track">
-            <div className="seg-profit" style={{ width: Math.max(0, 100 - expShare) + '%' }}>{(100 - expShare) >= 14 && <span className="seg-label">سود {faNum(Math.max(0, 100 - expShare))}%</span>}</div>
-            <div className="seg-exp" style={{ width: Math.min(100, expShare) + '%' }}>{expShare >= 14 && <span className="seg-label">هزینه {faNum(expShare)}%</span>}</div>
+      <div className={`profit-card${profit < 0 ? ' profit-neg' : ''}`}>
+        <div className="profit-main">
+          <div className="profit-amount">
+            <div className="profit-label"><span className="dot" style={{ background: '#2EE6A8' }} /> سود خالص این ماه <span className="profit-delta"><Delta cur={profit} prev={prevIncome - prevExpense} /></span></div>
+            <div className="profit-val"><CountUp value={profit} format={moneyShort} /></div>
+            <div className="profit-sub">مانده واقعی بعد از کسر همه هزینه‌های {curMonthName}</div>
           </div>
-        </> : <div className="split-text" style={{ color: 'var(--muted)' }}>هنوز در این ماه دریافتی ثبت نشده است؛ با ثبت اولین پرداخت مشتری، تحلیل درآمد/هزینه/سود اینجا نمایش داده می‌شود.</div>}
-      </div>
-      <div className="hero-trend">
-        <div className="trend-head"><span>روند سود خالص — 6 ماه اخیر</span><span className="trend-insight">{bestMonth && worstMonth && <>بهترین: <b>{bestMonth.short}</b> ({moneyShort(bestMonth.profit)}) · ضعیف‌ترین: <b>{worstMonth.short}</b> ({moneyShort(worstMonth.profit)})</>}</span></div>
-        <div className="mini-profit">{series.map((s: any) => <div className="mp-col" key={s.key} title={`${s.label}: ${money(s.profit)}`}><div className="mp-bar" style={{ height: `${Math.max(7, (Math.abs(s.profit) / maxProfitAbs) * 100)}%`, background: s.profit >= 0 ? '#0E7C66' : '#F04438', opacity: s.key === mk ? 1 : .62 }} /></div>)}</div>
-        <div className="mini-labels">{series.map((s: any) => <span key={s.key} style={{ fontWeight: s.key === mk ? 750 : 400, color: s.key === mk ? 'var(--ink)' : undefined }}>{s.short}</span>)}</div>
+          <div className="profit-margin">
+            <div className="pm-val">{curIncome ? faNum(margin) + '%' : '—'}</div>
+            <div className="pm-label">حاشیه سود از درآمد</div>
+          </div>
+          <div className="profit-split-mini">
+            <small>از هر 100 تومان درآمد</small>
+            <div className="ps-row"><i style={{ background: '#F97066' }} /> هزینه <b>{curIncome ? faNum(expShare) + ' تومان' : '—'}</b></div>
+            <div className="ps-row"><i style={{ background: '#2EE6A8' }} /> سود <b>{curIncome ? faNum(Math.max(0, 100 - expShare)) + ' تومان' : '—'}</b></div>
+          </div>
+        </div>
+        {curIncome > 0 && <div className="profit-track">
+          <div className="seg-profit-l" style={{ width: Math.max(0, 100 - expShare) + '%' }}>{(100 - expShare) >= 14 && <span className="seg-label">سود {faNum(Math.max(0, 100 - expShare))}%</span>}</div>
+          <div className="seg-exp-l" style={{ width: Math.min(100, expShare) + '%' }}>{expShare >= 14 && <span className="seg-label">هزینه {faNum(expShare)}%</span>}</div>
+        </div>}
       </div>
     </section>
 
