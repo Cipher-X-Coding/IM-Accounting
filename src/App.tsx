@@ -1403,6 +1403,7 @@ function SettingsPage({ db, setDb, toast, askConfirm, installApp }: any) {
       </div>
       <div className="card card-pad danger-zone"><div className="card-head"><div><h3 style={{ color: 'var(--red)' }}>بازنشانی داده نمونه</h3><p>همه تغییرات پاک و داده نمایشی اولیه برگردانده می‌شود</p></div></div>
         <button className="btn btn-danger" onClick={() => askConfirm('بازنشانی کامل', 'همه داده‌های فعلی حذف و سیستم به حالت نمونه برمی‌گردد. ادامه بدهیم؟', () => { setDb(seedDB()); setS(seedDB().settings); toast('داده نمونه بازیابی شد') })}>بازنشانی سیستم</button>
+        <button className="btn btn-danger" style={{ marginTop: 10 }} onClick={() => askConfirm('پاک‌کردن کامل اطلاعات', 'همه اطلاعات برنامه به‌طور کامل پاک می‌شود — مشتریان، فاکتورها، هزینه‌ها، پروژه‌ها، حساب‌ها و تنظیمات — و برنامه کاملاً خالی شروع به کار می‌کند. این عمل قابل بازگشت نیست؛ اگر لازم دارید، اول از بخش پشتیبان فایل پشتیبان بگیرید.', () => { const empty: DB = { accounts: [], clients: [], projects: [], invoices: [], expenses: [], incomes: [], transfers: [], services: [], settings: { businessName: '', businessSub: '', phone: '', email: '', address: '', sheba: '', cardNumber: '', defaultTax: 10, taxTitle: 'مالیات بر ارزش افزوده', monthlyGoal: 0, targetMargin: 30, ownerName: '' } }; setDb(empty); setS(empty.settings); toast('همه اطلاعات پاک شد؛ برنامه کاملاً خالی است') })}>پاک‌کردن کامل همه اطلاعات</button>
       </div>
     </div>
   </div>
