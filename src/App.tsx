@@ -100,13 +100,20 @@ export default function App() {
   const registerPageActions = (a: any) => { pageActionsRef.current = a; setPageActionLabel(prev => (prev === (a?.label || '') ? prev : (a?.label || ''))) }
   const [viewInvId, setViewInvId] = useState<string | null>(null)
   const [navCompact, setNavCompact] = useState(false)
+  const navExpandUntilRef = useRef(0)
+  const expandNav = (ms = 800) => { navExpandUntilRef.current = Date.now() + ms; setNavCompact(false) }
   useEffect(() => {
     let lastY = window.scrollY
-    const onScroll = () => { const y = window.scrollY; if (Math.abs(y - lastY) > 2) setNavCompact(true); lastY = y }
+    const onScroll = () => {
+      const y = window.scrollY
+      const moved = Math.abs(y - lastY) > 2
+      lastY = y
+      if (moved && Date.now() > navExpandUntilRef.current) setNavCompact(true)
+    }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  useEffect(() => { setNavCompact(false) }, [view])
+  useEffect(() => { window.scrollTo(0, 0); expandNav(1500) }, [view])
   const [payInvId, setPayInvId] = useState<string | null>(null)
   const [expModal, setExpModal] = useState<{ mode: 'new' | 'edit'; exp?: Expense } | null>(null)
   const [incModal, setIncModal] = useState<{ mode: 'new' | 'edit'; inc?: OtherIncome } | null>(null)
@@ -226,7 +233,7 @@ export default function App() {
         <p style={{ color: 'var(--faint)', fontSize: 12, marginTop: 28, textAlign: 'center' }}>تراز — حسابداری مینیمال برای آژانس‌ها و کسب‌وکارهای خدماتی · همه داده‌ها فقط روی مرورگر شما ذخیره می‌شود</p>
       </main>
 
-      <nav className={`mobile-nav${navCompact ? ' compact' : ''}`} onClick={() => setNavCompact(false)}>
+      <nav className={`mobile-nav${navCompact ? ' compact' : ''}`} onClick={() => expandNav()}>
         {navItems.filter(n => ['dashboard', 'invoices', 'expenses', 'clients', 'reports'].includes(n.id)).map(n => <button key={n.id} className={view === n.id ? 'active' : ''} onClick={() => setView(n.id)}>{n.icon}<span className="mnav-label">{n.label.replace(' و درآمدها', '')}</span></button>)}
       </nav>
 
