@@ -1011,3 +1011,11 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 @media(max-width:560px){
   .inv-footbar .fb-sec{display:none}
 }
+
+/* ——— Bottom scroll-fade: content dissolves under FABs/nav/footbar ——— */
+.bottom-fade{position:fixed;left:0;right:0;bottom:0;height:190px;z-index:15;pointer-events:none;
+  background:linear-gradient(to top,var(--bg) 6%,color-mix(in srgb,var(--bg) 80%,transparent) 46%,transparent 92%);
+  backdrop-filter:blur(7px) saturate(1.15);-webkit-backdrop-filter:blur(7px) saturate(1.15);
+  -webkit-mask-image:linear-gradient(to top,#000 52%,transparent 96%);mask-image:linear-gradient(to top,#000 52%,transparent 96%)}
+@media(min-width:761px){.bottom-fade{height:150px}}
+@media print{.bottom-fade{display:none!important}}

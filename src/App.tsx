@@ -245,6 +245,7 @@ export default function App() {
         <p style={{ color: 'var(--faint)', fontSize: 12, marginTop: 28, textAlign: 'center' }}>تراز — حسابداری مینیمال برای آژانس‌ها و کسب‌وکارهای خدماتی · همه داده‌ها فقط روی مرورگر شما ذخیره می‌شود</p>
       </main>
 
+      <div className="bottom-fade" aria-hidden="true" />
       <nav className={`mobile-nav${navCompact ? ' compact' : ''}`} onClick={() => expandNav()}>
         {navItems.filter(n => ['dashboard', 'invoices', 'expenses', 'clients', 'reports'].includes(n.id)).map(n => <button key={n.id} className={view === n.id ? 'active' : ''} onClick={() => setView(n.id)}>{n.icon}<span className="mnav-label">{n.label.replace(' و درآمدها', '')}</span></button>)}
       </nav>
