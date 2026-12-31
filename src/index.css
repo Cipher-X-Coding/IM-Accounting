@@ -1193,3 +1193,21 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 
 /* ——— Recurring invoice chip ——— */
 .ir-recur{font-size:10.5px;background:#EEF2FB;color:var(--blue);border-radius:99px;padding:1px 8px;font-weight:650;margin-inline-start:8px;white-space:nowrap;vertical-align:1px}
+
+/* ——— Group payment + customer statement ——— */
+.grp-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-light);border:1px solid #CDE9DB;border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:var(--ink2)}
+.ir-tick{display:flex;align-items:center}
+.inv-row.is-picked{background:#EFFAF4;box-shadow:inset 3px 0 0 var(--accent2)}
+.gp-list{display:flex;flex-direction:column}
+.gp-row{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #F0F1F0}
+.gp-row .grow{flex:1;min-width:0}
+.gp-row .t{font-weight:700;font-size:13.5px}
+.gp-row .s{font-size:12px;color:var(--muted)}
+.stmt-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px;font-size:13px;color:var(--ink2);line-height:1.9}
+.stmt-foot{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;background:#FBFBFA;border:1px solid var(--line2);border-radius:12px;padding:12px 14px;font-size:13px}
+.btn:disabled{opacity:.45;pointer-events:none}
+@media print{
+  body *{visibility:hidden}
+  .stmt-print,.stmt-print *{visibility:visible}
+  .stmt-print{position:absolute;top:0;right:0;left:0;background:#fff;padding:8px}
+}
