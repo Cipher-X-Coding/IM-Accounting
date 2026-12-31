@@ -76,6 +76,32 @@ function pctChange(cur: number, prev: number): number | null {
   return Math.round(((cur - prev) / prev) * 100)
 }
 
+type PageHeadMeta = { title: string; sub: string; color: string; icon: any }
+const PAGE_HEAD: Record<View, PageHeadMeta> = {
+  dashboard: { title: 'داشبورد', sub: 'نمای کلی کسب‌وکارت در یک نگاه', color: '#0B6B4F', icon: <IconGrid /> },
+  invoices: { title: 'فاکتورها', sub: 'صدور، پیگیری و دریافت‌ها', color: '#175CD3', icon: <IconInvoice /> },
+  expenses: { title: 'هزینه‌ها و درآمدها', sub: 'ثبت و گردش مالی روزانه', color: '#B54708', icon: <IconExpense /> },
+  clients: { title: 'مشتریان', sub: 'همه مشتری‌ها و سابقه همکاری', color: '#6941C6', icon: <IconUsers /> },
+  projects: { title: 'پروژه‌ها', sub: 'کارهای در جریان و وضعیت پیشرفت', color: '#027A48', icon: <IconProject /> },
+  accounts: { title: 'حساب‌ها', sub: 'موجودی و گردش حساب‌ها', color: '#0E7C66', icon: <IconWallet /> },
+  reports: { title: 'گزارش‌ها', sub: 'تصویر مالی کسب‌وکار', color: '#363F72', icon: <IconChart /> },
+  settings: { title: 'تنظیمات', sub: 'اطلاعات کسب‌وکار و مالیاتی', color: '#344054', icon: <IconSettings /> },
+}
+
+function PageHead({ head }: { head: PageHeadMeta }) {
+  return (
+    <header className="page-head" style={{ '--ph': head.color } as any}>
+      <span className="ph-ic">{head.icon}</span>
+      <div className="ph-txt">
+        <h1 className="ph-title">{head.title.split(' ').map((w: string, i: number) => (
+          <span className="ph-mask" key={i}><span className="ph-word" style={{ animationDelay: `${i * 80}ms` }}>{w}</span></span>
+        ))}</h1>
+        <div className="ph-meta"><span className="ph-bar" /><p className="ph-sub">{head.sub}</p></div>
+      </div>
+    </header>
+  )
+}
+
 export default function App() {
   const [db, setDb] = useState<DB>(loadDB)
   const [view, setView] = useState<View>('dashboard')
@@ -189,6 +215,7 @@ export default function App() {
       </aside>
 
       <main className="main">
+        <PageHead key={view} head={PAGE_HEAD[view]} />
 
         {view === 'dashboard' && <Dashboard db={db} series={series} curIncome={curIncome} prevIncome={prevIncome} curExpense={curExpense} prevExpense={prevExpense} outstanding={outstanding} overdueAmt={overdueAmt} overdueCount={overdueCount} ledger={ledger} clientById={clientById}
           onNewInvoice={() => setInvModal({ mode: 'new' })} onNewExpense={() => setExpModal({ mode: 'new' })} onNewClient={() => setClientModal({ mode: 'new' })} onTransfer={() => setTransferOpen(true)}
