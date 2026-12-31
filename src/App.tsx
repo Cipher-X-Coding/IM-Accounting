@@ -3,7 +3,7 @@ import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome } from
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
-import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, downloadCSV, relDayLabel, daysBetween, gregorianToJalali, parseISODate, JALALI_MONTHS } from './utils'
+import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, downloadCSV, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, JALALI_MONTHS } from './utils'
 import { Select, JalaliDatePicker, Tick, NumField } from './controls'
 import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
@@ -396,15 +396,37 @@ function Dashboard(props: any) {
 /* ================= Invoices ================= */
 function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, onDelete, onStatus, toast }: any) {
   const [tab, setTab] = useState<string>('all'); const [q, setQ] = useState(''); const [sort, setSort] = useState('new')
+  const [period, setPeriod] = useState('all'); const [fromDate, setFromDate] = useState(''); const [toDate, setToDate] = useState('')
   const counts: Record<string, number> = { all: db.invoices.length }
   db.invoices.forEach((inv: Invoice) => { const s = effectiveStatus(inv); counts[s] = (counts[s] || 0) + 1 })
-  const issued = db.invoices.filter((i: Invoice) => !['draft', 'cancelled'].includes(effectiveStatus(i)))
+  const todayStr = todayISO()
+  const { jy, jm } = gregorianToJalali(parseISODate(todayStr))
+  const monthStart = (k: number) => { const t = jy * 12 + (jm - 1) - k; return jalaliToISO(Math.floor(t / 12), (t % 12) + 1, 1) }
+  const customLo = fromDate && toDate ? [fromDate, toDate].sort()[0] : fromDate
+  const customHi = fromDate && toDate ? [fromDate, toDate].sort()[1] : toDate
+  const matchPeriod = (inv: Invoice, per: string) => {
+    const d = inv.issueDate
+    switch (per) {
+      case 'today': return d === todayStr
+      case 'week': return d >= offsetISO(-6)
+      case 'month': return d >= monthStart(0)
+      case 'prev': return d >= monthStart(1) && d < monthStart(0)
+      case 'q3': return d >= monthStart(2)
+      case 'half': return d >= monthStart(5)
+      case 'year': return d >= jalaliToISO(jy, 1, 1)
+      case 'custom': return (!customLo || d >= customLo) && (!customHi || d <= customHi)
+      default: return true
+    }
+  }
+  const periodSet = db.invoices.filter((i: Invoice) => matchPeriod(i, period))
+  const issued = periodSet.filter((i: Invoice) => !['draft', 'cancelled'].includes(effectiveStatus(i)))
   const sumIssued = issued.reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0)
   const sumPaidAll = issued.reduce((s: number, i: Invoice) => s + invoicePaid(i), 0)
   const sumRem = issued.reduce((s: number, i: Invoice) => s + invoiceRemaining(i), 0)
-  const ovCount = counts['overdue'] || 0
-  const sumOv = db.invoices.filter((i: Invoice) => effectiveStatus(i) === 'overdue').reduce((s: number, i: Invoice) => s + invoiceRemaining(i), 0)
+  const ovCount = periodSet.filter((i: Invoice) => effectiveStatus(i) === 'overdue').length
+  const sumOv = periodSet.filter((i: Invoice) => effectiveStatus(i) === 'overdue').reduce((s: number, i: Invoice) => s + invoiceRemaining(i), 0)
   const filtered = db.invoices.filter((inv: Invoice) => {
+    if (!matchPeriod(inv, period)) return false
     const st = effectiveStatus(inv)
     if (tab !== 'all' && st !== tab) return false
     if (q && !(inv.number + inv.title + (clientById[inv.clientId]?.name || '') + (clientById[inv.clientId]?.company || '')).includes(q)) return false
@@ -419,6 +441,8 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
   const footTotal = footIssued.reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0)
   const footPaid = footIssued.reduce((s: number, i: Invoice) => s + invoicePaid(i), 0)
   const footRem = footIssued.reduce((s: number, i: Invoice) => s + invoiceRemaining(i), 0)
+  const periods = [{ id: 'all', label: 'همه زمان‌ها' }, { id: 'today', label: 'امروز' }, { id: 'week', label: '۷ روز اخیر' }, { id: 'month', label: 'این ماه' }, { id: 'prev', label: 'ماه قبل' }, { id: 'q3', label: '۳ ماه اخیر' }, { id: 'half', label: '۶ ماه اخیر' }, { id: 'year', label: 'امسال' }, { id: 'custom', label: 'بازه سفارشی' }]
+  const periodCount = (per: string) => db.invoices.filter((i: Invoice) => matchPeriod(i, per)).length
   const tabs = [{ id: 'all', label: 'همه' }, { id: 'draft', label: 'پیش‌نویس' }, { id: 'sent', label: 'ارسال‌شده' }, { id: 'partial', label: 'پرداخت جزئی' }, { id: 'paid', label: 'پرداخت‌شده' }, { id: 'overdue', label: 'سررسید گذشته' }]
   const exportCSV = () => downloadCSV('invoices.csv', [['شماره', 'مشتری', 'عنوان', 'تاریخ صدور', 'مبلغ کل (تومان)', 'پرداخت‌شده', 'باقیمانده', 'وضعیت'], ...list.map((i: Invoice) => [i.number, clientById[i.clientId]?.company || clientById[i.clientId]?.name || '', i.title, formatJalali(i.issueDate), String(invoiceTotal(i)), String(invoicePaid(i)), String(invoiceRemaining(i)), STATUS_META[effectiveStatus(i)].label])])
   return <div className="inv-page">
@@ -435,6 +459,14 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
       <div className="inv-sort" style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={[{ value: 'new', label: 'جدیدترین صدور' }, { value: 'amount', label: 'بیشترین مبلغ' }, { value: 'due', label: 'نزدیک‌ترین سررسید' }]} /></div>
       <button className="btn btn-ghost" onClick={exportCSV}><IconDownload /> خروجی Excel</button>
       <button className="btn btn-accent" onClick={onNew}><IconPlus /> فاکتور جدید</button>
+    </div>
+    <div className="inv-timebar">
+      <span className="itb-label"><IconClock width={16} height={16} /> بازه صدور:</span>
+      <div className="tabs">{periods.map(per => <button key={per.id} className={`tab ${period === per.id ? 'active' : ''}`} onClick={() => setPeriod(per.id)}>{per.label}{!(per.id === 'custom' && !fromDate && !toDate) && <span className="tab-count">{faNum(periodCount(per.id))}</span>}</button>)}</div>
+      {period === 'custom' && <span className="itb-range">
+        <span>از</span><div className="itb-pick"><JalaliDatePicker value={fromDate} onChange={setFromDate} /></div>
+        <span>تا</span><div className="itb-pick"><JalaliDatePicker value={toDate} onChange={setToDate} /></div>
+      </span>}
     </div>
     <div className="card">
       {list.length === 0 ? <Empty title="فاکتوری پیدا نشد" desc="با فیلتر دیگری امتحان کنید یا اولین فاکتور را صادر کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> صدور فاکتور</button>} /> : <>
