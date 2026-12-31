@@ -4,6 +4,10 @@ const fs = require('fs')
 const { pathToFileURL } = require('url')
 
 /* Taraz desktop — serves the web build over app:// and self-updates from GitHub releases */
+// Register app:// as a standard/secure scheme so ES modules & fetch work (otherwise blank page)
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+])
 const REPO = 'Cipher-X-Coding/IM-Accounting'
 const ASSET_NAME = 'taraz-web.zip'
 
@@ -37,6 +41,13 @@ function createWindow() {
       nodeIntegration: false,
     },
   })
+  // Debug log (helps diagnose blank-screen issues): %APPDATA%\Taraz\taraz-debug.log
+  const logFile = path.join(app.getPath('userData'), 'taraz-debug.log')
+  const dbg = (s) => { try { fs.appendFileSync(logFile, new Date().toISOString() + ' ' + s + '\n') } catch {} }
+  win.webContents.on('console-message', (_e, level, message) => dbg('[console ' + level + '] ' + message))
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => dbg('did-fail-load ' + code + ' ' + desc + ' ' + url))
+  win.webContents.on('did-finish-load', () => dbg('did-finish-load OK'))
+  if (process.env.TARAZ_DEBUG === '1') win.webContents.openDevTools({ mode: 'detach' })
   win.loadURL('app://taraz/')
   return win
 }
