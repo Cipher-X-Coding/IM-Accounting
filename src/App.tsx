@@ -759,6 +759,8 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
   const railRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<any>({ down: false, startX: 0, startL: 0, moved: false })
   const settleRef = useRef<any>(null)
+  const animRef = useRef<any>(null)
+  const snapRef = useRef<any>(null)
   const [dotIdx, setDotIdx] = useState(0)
   const onRailScroll = () => {
     const el = railRef.current; if (!el) return
@@ -767,10 +769,13 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
     setDotIdx(best)
     if (settleRef.current) clearTimeout(settleRef.current)
     settleRef.current = setTimeout(() => { const id = best === 0 ? 'all' : db.accounts[best - 1]?.id; if (id) setSel(id) }, 140)
+    if (snapRef.current) clearTimeout(snapRef.current)
+    snapRef.current = setTimeout(() => { if (!dragRef.current.down) settleToNearest() }, 130)
   }
   const onPointerDown = (e: any) => {
     if (e.pointerType !== 'mouse') return
     const el = railRef.current; if (!el) return
+    if (animRef.current) cancelAnimationFrame(animRef.current)
     dragRef.current = { down: true, startX: e.clientX, startL: el.scrollLeft, moved: false }
     el.classList.add('dragging')
     try { el.setPointerCapture(e.pointerId) } catch { /* noop */ }
@@ -782,12 +787,30 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
     if (Math.abs(dx) > 6) d.moved = true
     el.scrollLeft = d.startL - dx
   }
-  const onPointerUp = () => { dragRef.current.down = false; railRef.current?.classList.remove('dragging') }
-  const scrollCardTo = (idx: number) => {
+  const onPointerUp = () => { const wasDrag = dragRef.current.down; dragRef.current.down = false; railRef.current?.classList.remove('dragging'); if (wasDrag) settleToNearest() }
+  const animateToCard = (idx: number) => {
     const el = railRef.current; if (!el) return
     const child = el.children[idx] as HTMLElement | undefined; if (!child) return
-    child.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    if (animRef.current) cancelAnimationFrame(animRef.current)
+    const rc = el.getBoundingClientRect(); const r = child.getBoundingClientRect()
+    const delta = (r.left + r.width / 2) - (rc.left + rc.width / 2)
+    if (Math.abs(delta) < 1) return
+    const start = el.scrollLeft; const t0 = performance.now(); const dur = 480
+    const step = (t: number) => {
+      const p = Math.min(1, (t - t0) / dur)
+      const e = 1 - Math.pow(1 - p, 3)
+      el.scrollLeft = start + delta * e
+      if (p < 1) animRef.current = requestAnimationFrame(step); else animRef.current = null
+    }
+    animRef.current = requestAnimationFrame(step)
   }
+  const nearestCard = () => {
+    const el = railRef.current; if (!el) return 0
+    const c = el.getBoundingClientRect(); let best = 0, bd = Infinity
+    Array.from(el.children).forEach((ch: any, idx: number) => { const r = ch.getBoundingClientRect(); const d = Math.abs((r.left + r.right) / 2 - (c.left + c.right) / 2); if (d < bd) { bd = d; best = idx } })
+    return best
+  }
+  const settleToNearest = () => animateToCard(nearestCard())
   const selectByIndex = (idx: number) => { const id = idx === 0 ? 'all' : db.accounts[idx - 1]?.id; if (id) setSel(id) }
 
 
@@ -795,8 +818,8 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
   function typeIcon(t: string) { if (t === 'cash') return <IconCash />; if (t === 'card') return <IconCard />; return <IconWallet /> }
   return <>
     <div className="toolbar"><span className="acct-hint">کارت‌ها را بکشید یا روی هر کارت بزنید؛ گردش همان حساب زیرش می‌آید</span><div className="spacer" /><button className="btn btn-ghost" onClick={onTransfer}><IconSwap /> انتقال وجه</button><button className="btn btn-accent" onClick={onNew}><IconPlus /> حساب جدید</button></div>
-    <div className="acct-rail" ref={railRef} onScroll={onRailScroll} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onClickCapture={(e: any) => { if (dragRef.current.moved) { e.preventDefault(); e.stopPropagation(); dragRef.current.moved = false } }}>
-      <button type="button" className={`acct-bank-card dark ${sel === 'all' ? 'sel' : ''}`} onClick={() => { setSel('all'); scrollCardTo(0) }}>
+    <div className="acct-rail" ref={railRef} onScroll={onRailScroll} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onTouchStart={() => { if (animRef.current) cancelAnimationFrame(animRef.current) }} onClickCapture={(e: any) => { if (dragRef.current.moved) { e.preventDefault(); e.stopPropagation(); dragRef.current.moved = false } }}>
+      <button type="button" className={`acct-bank-card dark ${sel === 'all' ? 'sel' : ''}`} onClick={() => { setSel('all'); animateToCard(0) }}>
         <span className="acct-wm"><IconWallet /></span>
         <span className="ab-top"><span className="ab-ico"><IconWallet /></span><span className="ab-type">مجموع موجودی</span></span>
         <span className="ab-name">همه حساب‌ها</span>
@@ -804,7 +827,7 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
         <span className="ab-foot"><span>{faNum(ledger.length)} تراکنش در همه حساب‌ها</span></span>
       </button>
       {db.accounts.map((a: Account, i: number) => { const bal = accountBalance(db, a.id); const meta = TYPE_META[a.type]; const g = ACCT_GRADS[i % ACCT_GRADS.length]; return (
-        <div key={a.id} className={`acct-bank-card ${sel === a.id ? 'sel' : ''}`} style={{ background: `linear-gradient(135deg,${g[0]},${g[1]})` }} onClick={() => { setSel(a.id); scrollCardTo(i + 1) }}>
+        <div key={a.id} className={`acct-bank-card ${sel === a.id ? 'sel' : ''}`} style={{ background: `linear-gradient(135deg,${g[0]},${g[1]})` }} onClick={() => { setSel(a.id); animateToCard(i + 1) }}>
           <span className="acct-wm">{iconFor(a.type)}</span>
           <span className="ab-top"><span className="ab-ico">{iconFor(a.type)}</span><span className="ab-type">{meta.label}</span>
             <span className="ab-acts" onClick={e => e.stopPropagation()}><button className="ab-act" aria-label="ویرایش حساب" onClick={() => onEdit(a)}><IconEdit width={15} height={15} /></button><button className="ab-act" aria-label="حذف حساب" onClick={() => onDelete(a)}><IconTrash width={15} height={15} /></button></span></span>
