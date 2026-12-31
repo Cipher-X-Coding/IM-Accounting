@@ -905,6 +905,4 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .mobile-nav button.active .mnav-label{color:#fff;font-weight:800}
   .mobile-nav.compact{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 40%),rgba(12,19,16,.55)}
   .mobile-nav.compact button.active{background:linear-gradient(180deg,rgba(46,230,168,.28),rgba(20,184,138,.14))}
-  .mobile-nav.compact button .mnav-badge{max-height:none;opacity:1}
-  .mnav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 21px);min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#F04438;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(12,19,16,.85);box-shadow:0 2px 6px rgba(240,68,56,.5)}
 }
