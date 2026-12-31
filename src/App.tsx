@@ -8,6 +8,13 @@ import { Select, JalaliDatePicker, Tick, NumField } from './controls'
 import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconTrend, IconStaff, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
 const LS_KEY = 'taraz-db-v1'
+const THEME_KEY = 'taraz-theme'
+function applyTheme(t: 'light' | 'dark') {
+  document.documentElement.dataset.theme = t
+  try { localStorage.setItem(THEME_KEY, t) } catch {}
+  const m = document.querySelector('meta[name="theme-color"]')
+  if (m) m.setAttribute('content', t === 'dark' ? '#0D1310' : '#0C1210')
+}
 const STATUS_META: Record<Invoice['status'], { label: string; tone: 'gray' | 'green' | 'amber' | 'red' | 'blue' | 'violet' }> = {
   draft: { label: 'پیش‌نویس', tone: 'gray' },
   sent: { label: 'ارسال‌شده', tone: 'blue' },
@@ -124,6 +131,8 @@ function PageHead({ head }: { head: PageHeadMeta }) {
 export default function App() {
   const [db, setDb] = useState<DB>(loadDB)
   const [view, setView] = useState<View>('dashboard')
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => { try { return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light' } catch { return 'light' } })
+  useEffect(() => { applyTheme(theme) }, [theme])
   const [toasts, setToasts] = useState<{ id: string; msg: string; kind: 'ok' | 'err' }[]>([])
   // modals
   const [invModal, setInvModal] = useState<{ mode: 'new' | 'edit'; inv?: Invoice } | null>(null)
@@ -280,7 +289,7 @@ export default function App() {
 
         {view === 'reports' && <ReportsPage db={db} clientById={clientById} series={series} toast={toast} />}
         {view === 'forecast' && <ForecastPage db={db} clientById={clientById} />}
-        {view === 'settings' && <SettingsPage db={db} setDb={setDb} toast={toast} askConfirm={askConfirm} installApp={installApp} />}
+        {view === 'settings' && <SettingsPage db={db} setDb={setDb} toast={toast} askConfirm={askConfirm} installApp={installApp} theme={theme} onTheme={setTheme} />}
 
         <p style={{ color: 'var(--faint)', fontSize: 12, marginTop: 28, textAlign: 'center' }}>تراز — حسابداری مینیمال برای آژانس‌ها و کسب‌وکارهای خدماتی · همه داده‌ها فقط روی مرورگر شما ذخیره می‌شود</p>
       </main>
@@ -538,7 +547,7 @@ function Dashboard(props: any) {
         <div className="card-head"><div><h3>هزینه‌ها بر اساس دسته</h3><p>{dp.name}</p></div></div>
         <div className="donut-wrap">
           <svg width="132" height="132" viewBox="0 0 132 132" style={{ transform: 'rotate(-90deg)', flex: '0 0 auto' }}>
-            <circle cx="66" cy="66" r={R} fill="none" stroke="#EEF0EE" strokeWidth="17" />
+            <circle cx="66" cy="66" r={R} fill="none" stroke="#EEF0EE" strokeWidth="17" style={{ stroke: 'var(--track)' }} />
             {segs.map((sg: any, i: number) => <circle key={i} cx="66" cy="66" r={R} fill="none" stroke={catColor(sg.name)} strokeWidth="17" strokeDasharray={`${Math.max(0, sg.frac * C - 2)} ${C}`} strokeDashoffset={-sg.offset * C} />)}
           </svg>
           <div className="donut-legend">{segs.map((sg: any) => <div className="li" key={sg.name}><span className="dot" style={{ background: catColor(sg.name) }} />{sg.name}<b>{moneyShort(sg.amt)}</b></div>)}</div>
@@ -1343,6 +1352,15 @@ function ReportsPage({ db, clientById, series, toast }: any) {
 
 /* ================= Settings ================= */
 
+function ThemeCard({ theme, onTheme }: any) {
+  return <div className="card card-pad"><div className="card-head"><div><h3>ظاهر برنامه</h3><p>تم روشن یا تیره — تیره‌ی ما سبز عمیق برند است، نه سیاه خالص؛ انتخابتان ذخیره می‌شود</p></div></div>
+    <div className="kind-pick" style={{ marginBottom: 0 }}>
+      <button type="button" className={`kind-opt ${theme === 'light' ? 'sel' : ''}`} onClick={() => onTheme('light')}><span className="kind-dot" style={{ background: '#FDB022' }} /><span><b>روشن</b><small>حالت پیش‌فرض فعلی برنامه</small></span></button>
+      <button type="button" className={`kind-opt ${theme === 'dark' ? 'sel' : ''}`} onClick={() => onTheme('dark')}><span className="kind-dot" style={{ background: '#0C1210', border: '1px solid #2EE6A8' }} /><span><b>تیره</b><small>سبز تیره آرام، مناسب نور کم و کار طولانی</small></span></button>
+    </div>
+  </div>
+}
+
 function DesktopUpdateCard() {
   const td = typeof window !== 'undefined' ? (window as any).tarazDesktop : undefined
   const [status, setStatus] = useState('')
@@ -1372,7 +1390,7 @@ function DesktopUpdateCard() {
   </div>
 }
 
-function SettingsPage({ db, setDb, toast, askConfirm, installApp }: any) {
+function SettingsPage({ db, setDb, toast, askConfirm, installApp, theme, onTheme }: any) {
   const [s, setS] = useState(db.settings)
   const fileRef = useRef<HTMLInputElement>(null)
   const save = () => { setDb((d: DB) => ({ ...d, settings: s })); toast('تنظیمات ذخیره شد — در فاکتورها اعمال می‌شود') }
@@ -1423,6 +1441,7 @@ function SettingsPage({ db, setDb, toast, askConfirm, installApp }: any) {
         <div className="calc-box" style={{ marginTop: 14 }}><div className="r"><span>مثال روی 10 میلیون تومان</span><b>{moneyShort(10_000_000 * (s.defaultTax || 0) / 100)}</b></div><div className="r"><span>جمع با مالیات</span><b>{moneyShort(10_000_000 + 10_000_000 * (s.defaultTax || 0) / 100)}</b></div></div>
         <div className="modal-actions"><button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> ذخیره مالیات</button></div>
       </div>
+            <ThemeCard theme={theme} onTheme={onTheme} />
             <DesktopUpdateCard />
             <div className="card card-pad"><div className="card-head"><div><h3>خدمات و تعرفه‌ها</h3><p>خدماتی که ارائه می‌دهید؛ هنگام صدور فاکتور با یک انتخاب به سطرهای فاکتور اضافه می‌شوند</p></div></div>
         {(db.services || []).length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13, margin: '4px 0 0' }}>هنوز خدمتی تعریف نشده است. اولین خدمت را از فرم پایین اضافه کنید.</p>}
