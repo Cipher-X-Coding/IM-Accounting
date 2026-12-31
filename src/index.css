@@ -816,3 +816,30 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 
 .inv-fsel{width:196px;flex:0 0 auto}
 @media(max-width:760px){.inv-fsel{flex:1 1 100%;width:auto}}
+
+/* ===== موبایل: صفحه فاکتورها ===== */
+@media(max-width:640px){
+  /* تولبار: فیلترها کنار هم، جستجو تمام‌عرض، دکمه‌ها نیم‌عرض */
+  .inv-page .inv-fsel{flex:1 1 calc(50% - 5px);width:auto}
+  .inv-page .searchbox{flex:1 1 100%}
+  .inv-page .inv-sort{flex:1 1 calc(50% - 5px);width:auto!important}
+  .inv-page .toolbar .spacer{display:none}
+  .inv-page .toolbar>.btn{flex:1 1 calc(50% - 5px);justify-content:center}
+  /* ردیف فاکتور دوخطی: نام و مبلغ بالا، عنوان و وضعیت پایین */
+  .inv-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;row-gap:3px;padding:13px 14px;align-items:center}
+  .inv-row .avatar{grid-column:1;grid-row:1/3;align-self:center}
+  .inv-row .ir-main{display:contents}
+  .inv-row .ir-title{grid-column:2;grid-row:1}
+  .inv-row .ir-sub{grid-column:2;grid-row:2}
+  .inv-row .ir-amt{grid-column:3;grid-row:1;align-self:end}
+  .inv-row .badge{grid-column:3;grid-row:2;justify-self:end;align-self:start}
+  .inv-row .ir-chev{display:none}
+}
+@media(max-width:480px){
+  .inv-footbar{justify-content:center;text-align:center}
+  .inv-footbar .spacer{display:none}
+}
+@media(max-width:400px){
+  .inv-sum b{font-size:12.5px}
+  .inv-sum .stat{padding:11px 12px}
+}
