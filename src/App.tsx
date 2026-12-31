@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome, Service } from './types'
+import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome, Service, Staff } from './types'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SERVICE_UNITS } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
 import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, jalaliMonthDays, jalaliMonthKey, lastNJalaliMonths, JALALI_MONTHS, addDaysISO, addMonthsISO } from './utils'
 import { Select, JalaliDatePicker, Tick, NumField } from './controls'
-import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconTrend, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
+import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconTrend, IconStaff, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
 const LS_KEY = 'taraz-db-v1'
 const STATUS_META: Record<Invoice['status'], { label: string; tone: 'gray' | 'green' | 'amber' | 'red' | 'blue' | 'violet' }> = {
@@ -24,7 +24,7 @@ const TYPE_META: Record<Account['type'], { label: string; bg: string; color: str
 }
 const CAT_COLORS = ['#0E7C66', '#2E90FA', '#7A5AF8', '#F79009', '#F04438', '#12B76A', '#06AED4', '#EE46BC', '#98A2B3', '#B54708', '#175CD3']
 const catColor = (c: string) => CAT_COLORS[Math.abs([...c].reduce((a, x) => a + x.charCodeAt(0), 0)) % CAT_COLORS.length]
-type View = 'dashboard' | 'invoices' | 'expenses' | 'clients' | 'projects' | 'accounts' | 'reports' | 'forecast' | 'settings'
+type View = 'dashboard' | 'invoices' | 'expenses' | 'clients' | 'staff' | 'projects' | 'accounts' | 'reports' | 'forecast' | 'settings'
 
 
 /** شمارنده متحرک اعداد KPI — از مقدار قبلی تا جدید با easing نرم */
@@ -62,7 +62,7 @@ function Sparkline({ values }: { values: number[] }) {
 function loadDB(): DB {
   try {
     const raw = localStorage.getItem(LS_KEY)
-    if (raw) { const p = JSON.parse(raw); if (p && p.accounts && p.invoices) { if (!Array.isArray(p.services)) p.services = seedDB().services; return p } }
+    if (raw) { const p = JSON.parse(raw); if (p && p.accounts && p.invoices) { if (!Array.isArray(p.services)) p.services = seedDB().services; if (!Array.isArray(p.staff)) p.staff = []; return p } }
   } catch {}
   return seedDB()
 }
@@ -99,6 +99,7 @@ const PAGE_HEAD: Record<View, PageHeadMeta> = {
   invoices: { title: 'فاکتورها', sub: 'صدور، پیگیری و دریافت‌ها', color: '#175CD3', icon: <IconInvoice /> },
   expenses: { title: 'هزینه‌ها و درآمدها', sub: 'ثبت و گردش مالی روزانه', color: '#B54708', icon: <IconExpense /> },
   clients: { title: 'مشتریان', sub: 'همه مشتری‌ها و سابقه همکاری', color: '#6941C6', icon: <IconUsers /> },
+  staff: { title: 'نیروهای مجموعه', sub: 'تیم داخلی و پرداخت حقوق', color: '#93370D', icon: <IconStaff /> },
   projects: { title: 'پروژه‌ها', sub: 'کارهای در جریان و وضعیت پیشرفت', color: '#027A48', icon: <IconProject /> },
   accounts: { title: 'حساب‌ها', sub: 'موجودی و گردش حساب‌ها', color: '#0E7C66', icon: <IconWallet /> },
   reports: { title: 'گزارش‌ها', sub: 'تصویر مالی کسب‌وکار', color: '#363F72', icon: <IconChart /> },
@@ -170,6 +171,7 @@ export default function App() {
   const [incModal, setIncModal] = useState<{ mode: 'new' | 'edit'; inc?: OtherIncome } | null>(null)
   const [clientModal, setClientModal] = useState<{ mode: 'new' | 'edit'; client?: Client } | null>(null)
   const [projModal, setProjModal] = useState<{ mode: 'new' | 'edit'; proj?: Project } | null>(null)
+  const [staffModal, setStaffModal] = useState<{ mode: 'new' | 'edit'; staff?: Staff } | null>(null)
   const [acctModal, setAcctModal] = useState<{ mode: 'new' | 'edit'; acct?: Account } | null>(null)
   const [transferOpen, setTransferOpen] = useState(false)
   const [clientDetailId, setClientDetailId] = useState<string | null>(null)
@@ -208,6 +210,7 @@ export default function App() {
     const q = raw.trim(); if (q.length < 2) return [] as { kind: string; title: string; sub: string; go: () => void }[]
     const out: { kind: string; title: string; sub: string; go: () => void }[] = []
     db.clients.filter(c => (c.name + c.phone).includes(q)).slice(0, 3).forEach(c => out.push({ kind: 'مشتری', title: c.name, sub: c.phone, go: () => { setClientDetailId(c.id); setView('clients') } }))
+    db.staff.filter(s => (s.name + (s.role || '') + s.phone).includes(q)).slice(0, 2).forEach(s => out.push({ kind: 'نیروی مجموعه', title: s.name, sub: ((s.role || '') + ' · ' + s.phone), go: () => setView('staff') }))
     db.invoices.filter(i => (i.number + i.title).includes(q)).slice(0, 3).forEach(i => out.push({ kind: 'فاکتور', title: i.number, sub: i.title, go: () => setViewInvId(i.id) }))
     db.projects.filter(p => p.name.includes(q)).slice(0, 3).forEach(p => out.push({ kind: 'پروژه', title: p.name, sub: clientById[p.clientId]?.name || '', go: () => setView('projects') }))
     db.expenses.filter(e => e.title.includes(q)).slice(0, 3).forEach(e => out.push({ kind: 'هزینه', title: e.title, sub: e.category + ' · ' + moneyShort(e.amount), go: () => setExpModal({ mode: 'edit', exp: e }) }))
@@ -225,6 +228,7 @@ export default function App() {
     { id: 'invoices', label: 'فاکتورها', icon: <IconInvoice />, badge: overdueCount || undefined },
     { id: 'expenses', label: 'هزینه‌ها و درآمدها', icon: <IconExpense /> },
     { id: 'clients', label: 'مشتریان', icon: <IconUsers /> },
+    { id: 'staff', label: 'نیروهای مجموعه', icon: <IconStaff /> },
     { id: 'projects', label: 'پروژه‌ها', icon: <IconProject /> },
     { id: 'accounts', label: 'حساب‌ها', icon: <IconWallet /> },
     { id: 'reports', label: 'گزارش‌ها', icon: <IconChart /> },
@@ -238,9 +242,9 @@ export default function App() {
         <div className="brand"><LogoMark /><div><h1>تراز</h1><p>{db.settings.businessName} · Taraz Books</p></div></div>
         <nav className="nav">
           <div className="nav-label">منوی اصلی</div>
-          {navItems.slice(0, 6).map(n => <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => setView(n.id)}>{n.icon}{n.label}{n.badge ? <span className="count">{faNum(n.badge)}</span> : null}</button>)}
+          {navItems.slice(0, 7).map(n => <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => setView(n.id)}>{n.icon}{n.label}{n.badge ? <span className="count">{faNum(n.badge)}</span> : null}</button>)}
           <div className="nav-label">تحلیل و سیستم</div>
-          {navItems.slice(6).map(n => <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => setView(n.id)}>{n.icon}{n.label}{n.badge ? <span className="count">{faNum(n.badge)}</span> : null}</button>)}
+          {navItems.slice(7).map(n => <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => setView(n.id)}>{n.icon}{n.label}{n.badge ? <span className="count">{faNum(n.badge)}</span> : null}</button>)}
         </nav>
         <div className="side-foot">
           <div className="cash-pill"><small>موجودی کل حساب‌ها</small><strong>{moneyShort(totalCash)}</strong>{curIncome - curExpense !== 0 && <div className="trend">{curIncome - curExpense >= 0 ? '▲' : '▼'} سود این ماه: {moneyShort(Math.abs(curIncome - curExpense))}</div>}<Sparkline values={series.map((s: any) => s.profit)} /></div>
@@ -267,6 +271,7 @@ export default function App() {
         {view === 'clients' && <ClientsPage db={db} onNew={() => setClientModal({ mode: 'new' })} onEdit={c => setClientModal({ mode: 'edit', client: c })} onDetail={setClientDetailId}
           onNewInvoice={c => setInvModal({ mode: 'new' })} toast={toast} />}
 
+        {view === 'staff' && <StaffPage db={db} onNew={() => setStaffModal({ mode: 'new' })} onEdit={s => setStaffModal({ mode: 'edit', staff: s })} onDelete={s => askConfirm('حذف نیروی مجموعه', `«${s.name}» حذف شود؟`, () => { setDb(d => ({ ...d, staff: d.staff.filter(x => x.id !== s.id) })); toast('نیرو حذف شد') })} onPaySalary={s => setExpModal({ mode: 'new', exp: { title: `حقوق ${s.name}`, amount: s.monthlySalary || 0, staffId: s.id } as any })} />}
         {view === 'projects' && <ProjectsPage db={db} clientById={clientById} onNew={() => setProjModal({ mode: 'new' })} onEdit={p => setProjModal({ mode: 'edit', proj: p })}
           onDelete={p => askConfirm('حذف پروژه', `پروژه «${p.name}» حذف شود؟ فاکتورهای مرتبط بدون پروژه می‌مانند.`, () => { setDb(d => ({ ...d, projects: d.projects.filter(x => x.id !== p.id), invoices: d.invoices.map(i => i.projectId === p.id ? { ...i, projectId: undefined } : i) })); toast('پروژه حذف شد') })} />}
 
@@ -289,7 +294,7 @@ export default function App() {
         </button>
       </nav>
       {moreOpen && <div className="more-sheet" role="menu">
-        {navItems.filter(n => ['projects', 'accounts', 'forecast', 'settings'].includes(n.id)).map(n => (
+        {navItems.filter(n => ['staff', 'projects', 'accounts', 'forecast', 'settings'].includes(n.id)).map(n => (
           <button key={n.id} className={`more-item ${view === n.id ? 'active' : ''}`} onClick={() => { setView(n.id); setMoreOpen(false) }}>
             <span className="more-ic">{n.icon}</span>
             <span className="more-lb">{n.label}</span>
@@ -330,8 +335,9 @@ export default function App() {
 
       {payInvId && (() => { const inv = db.invoices.find(i => i.id === payInvId); return inv ? <PaymentModal db={db} inv={inv} onClose={() => setPayInvId(null)} onSave={p => { setDb(d => ({ ...d, invoices: d.invoices.map(x => x.id === inv.id ? { ...x, payments: [...x.payments, p], status: invoiceRemaining({ ...x, payments: [...x.payments, p] }) <= 0 ? 'paid' : 'partial' as Invoice['status'] } : x) })); setPayInvId(null); toast('پرداخت ثبت شد') }} /> : null })()}
 
-      {expModal && <ExpenseFormModal key={expModal.exp?.id || 'new'} db={db} exp={expModal.exp} onClose={() => setExpModal(null)} onSave={e => { setDb(d => expModal.mode === 'new' ? { ...d, expenses: [e, ...d.expenses] } : { ...d, expenses: d.expenses.map(x => x.id === e.id ? e : x) }); setExpModal(null); toast('هزینه ذخیره شد') }} onDelete={() => askConfirm('حذف هزینه', `«${expModal.exp?.title}» به مبلغ ${money(expModal.exp?.amount || 0)} حذف شود؟`, () => { setDb(d => ({ ...d, expenses: d.expenses.filter(x => x.id !== expModal.exp?.id) })); setExpModal(null); toast('هزینه حذف شد') })} />}
-      {incModal && <IncomeFormModal key={incModal.inc?.id || 'new'} db={db} inc={incModal.inc} onClose={() => setIncModal(null)} onSave={i => { setDb(d => incModal.mode === 'new' ? { ...d, incomes: [i, ...d.incomes] } : { ...d, incomes: d.incomes.map(x => x.id === i.id ? i : x) }); setIncModal(null); toast('درآمد ذخیره شد') }} onDelete={() => askConfirm('حذف درآمد', `«${incModal.inc?.title}» حذف شود؟`, () => { setDb(d => ({ ...d, incomes: d.incomes.filter(x => x.id !== incModal.inc?.id) })); setIncModal(null); toast('درآمد حذف شد') })} />}
+      {staffModal && <StaffFormModal key={staffModal.staff?.id || 'new'} staff={staffModal.staff} onClose={() => setStaffModal(null)} onSave={s => { setDb(d => staffModal.mode === 'new' ? { ...d, staff: [s, ...d.staff] } : { ...d, staff: d.staff.map(x => x.id === s.id ? s : x) }); setStaffModal(null); toast('نیرو ذخیره شد') }} />}
+      {expModal && <ExpenseFormModal key={expModal.exp?.id || 'new'} db={db} exp={expModal.exp} onClose={() => setExpModal(null)} onCreateInvoice={inv => setDb(d => ({ ...d, invoices: [inv, ...d.invoices] }))} onSave={e => { setDb(d => expModal.mode === 'new' ? { ...d, expenses: [e, ...d.expenses] } : { ...d, expenses: d.expenses.map(x => x.id === e.id ? e : x) }); setExpModal(null); toast('هزینه ذخیره شد') }} onDelete={() => askConfirm('حذف هزینه', `«${expModal.exp?.title}» به مبلغ ${money(expModal.exp?.amount || 0)} حذف شود؟`, () => { setDb(d => ({ ...d, expenses: d.expenses.filter(x => x.id !== expModal.exp?.id) })); setExpModal(null); toast('هزینه حذف شد') })} />}
+      {incModal && <IncomeFormModal key={incModal.inc?.id || 'new'} db={db} inc={incModal.inc} onClose={() => setIncModal(null)} onCreateInvoice={inv => setDb(d => ({ ...d, invoices: [inv, ...d.invoices] }))} onSave={i => { setDb(d => incModal.mode === 'new' ? { ...d, incomes: [i, ...d.incomes] } : { ...d, incomes: d.incomes.map(x => x.id === i.id ? i : x) }); setIncModal(null); toast('درآمد ذخیره شد') }} onDelete={() => askConfirm('حذف درآمد', `«${incModal.inc?.title}» حذف شود؟`, () => { setDb(d => ({ ...d, incomes: d.incomes.filter(x => x.id !== incModal.inc?.id) })); setIncModal(null); toast('درآمد حذف شد') })} />}
       {clientModal && <ClientFormModal key={clientModal.client?.id || 'new'} client={clientModal.client} onClose={() => setClientModal(null)} onSave={c => { setDb(d => clientModal.mode === 'new' ? { ...d, clients: [c, ...d.clients] } : { ...d, clients: d.clients.map(x => x.id === c.id ? c : x) }); setClientModal(null); toast('مشتری ذخیره شد') }} />}
       {projModal && <ProjectFormModal key={projModal.proj?.id || 'new'} db={db} proj={projModal.proj} onClose={() => setProjModal(null)} onSave={p => {
         if (projModal.mode === 'new') {
@@ -674,9 +680,9 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
               {canPay && <span className="sw-act sw-pay">پرداخت</span>}
               {canDel && <span className="sw-act sw-del">حذف</span>}
               <button type="button" className={`inv-row${st === 'overdue' ? ' is-overdue' : ''}${st === 'cancelled' ? ' is-cancelled' : ''}${selMode && selIds.includes(inv.id) ? ' is-picked' : ''}`} style={swipeX ? { transform: `translateX(${swipeX}px)`, transition: 'none' } : undefined} onClick={() => { if (swipedRef.current) { swipedRef.current = false; return } selMode ? togglePick(inv) : onView(inv.id) }} {...swipeHandlers(inv, canPay, canDel)}>
-              {selMode && <span className="ir-tick" style={isSelectable(inv) ? undefined : { opacity: .35, pointerEvents: 'none' }} onClick={e => e.stopPropagation()}><Tick checked={selIds.includes(inv.id)} onChange={() => togglePick(inv)} label="" /></span>}<Avatar name={c?.name || '?'} size={36} />
+              {selMode && <span className="ir-tick" style={isSelectable(inv) ? undefined : { opacity: .35, pointerEvents: 'none' }} onClick={e => e.stopPropagation()}><Tick checked={selIds.includes(inv.id)} onChange={() => togglePick(inv)} label="" /></span>}<Avatar name={c?.name || (db.staff || []).find((s: Staff) => s.id === inv.staffId)?.name || '?'} size={36} />
               <span className="ir-main">
-                <span className="ir-title">{c?.name || '—'}<span className="ir-num num">{inv.number}</span></span>
+                <span className="ir-title">{c?.name || (db.staff || []).find((s: Staff) => s.id === inv.staffId)?.name || '—'}<span className="ir-num num">{inv.number}</span></span>
                 <span className="ir-sub">{inv.title}{inv.projectId && projById[inv.projectId] ? ' · ' + projById[inv.projectId].name : ''}{inv.recurring && <span className="ir-recur">تکرار ماهانه</span>}{inv.kind === 'expense' && <span className="tag" style={{ background: 'var(--red-bg)', color: 'var(--red)', marginInlineStart: 6 }}>هزینه‌ای</span>}</span>
               </span>
               <span className="ir-amt">
@@ -781,7 +787,7 @@ function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, on
               <span className="ex-ic" style={{ background: catColor(e.category) + '1F', color: catColor(e.category) }}>{e.category.trim().charAt(0)}</span>
               <span className="ir-main">
                 <span className="ir-title">{e.title}{e.recurring && <span className="tag" style={{ marginInlineStart: 8 }}>تکرارشونده</span>}</span>
-                <span className="ir-sub">{e.category} · {acctById[e.accountId]?.name || '—'}{e.projectId && projById[e.projectId] ? ' · ' + projById[e.projectId].name : ''}{e.invoiceId ? ' · فاکتور ' + (db.invoices.find(i => i.id === e.invoiceId)?.number || '') : ''}</span>
+                <span className="ir-sub">{e.category} · {acctById[e.accountId]?.name || '—'}{e.projectId && projById[e.projectId] ? ' · ' + projById[e.projectId].name : ''}{e.invoiceId ? ' · فاکتور ' + (db.invoices.find(i => i.id === e.invoiceId)?.number || '') : ''}{e.staffId ? ' · ' + ((db.staff || []).find((s: Staff) => s.id === e.staffId)?.name || '') : ''}</span>
               </span>
               <span className="ir-amt">
                 <span className="ir-amount num amt-out">− {moneyShort(e.amount)}</span>
@@ -847,6 +853,44 @@ function ClientsPage({ db, onNew, onEdit, onDetail, onNewInvoice, toast }: any) 
         <div style={{ display: 'flex', gap: 8, marginTop: 13 }}><button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => onDetail(c.id)}><IconEye width={15} height={15} /> پرونده مشتری</button><button className="btn btn-accent btn-sm" style={{ flex: 1 }} onClick={() => onNewInvoice(c)}><IconPlus width={15} height={15} /> فاکتور</button><button className="icon-btn" onClick={() => onEdit(c)}><IconEdit width={15} height={15} /></button></div>
       </article> })}</div>}
   </>
+}
+
+
+/* ================= Staff ================= */
+function StaffPage({ db, onNew, onEdit, onDelete, onPaySalary }: any) {
+  const [q, setQ] = useState('')
+  const staffList: Staff[] = db.staff || []
+  const list = staffList.filter((s: Staff) => !q || (s.name + (s.role || '') + s.phone).includes(q))
+  const mk = currentMonthKey()
+  const stats = (sid: string) => ({
+    month: db.expenses.filter((e: Expense) => e.staffId === sid && jalaliMonthKey(e.date) === mk).reduce((a: number, e: Expense) => a + e.amount, 0),
+    total: db.expenses.filter((e: Expense) => e.staffId === sid).reduce((a: number, e: Expense) => a + e.amount, 0),
+  })
+  return <>
+    <div className="toolbar"><div className="searchbox"><IconSearch /><input placeholder="جستجوی نام، سمت یا موبایل…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="spacer" /><span style={{ color: 'var(--muted)', fontSize: 13 }}>{faNum(list.length)} نیرو</span><button className="btn btn-accent" onClick={onNew}><IconPlus /> نیروی جدید</button></div>
+    {list.length === 0 ? <div className="card"><Empty title="نیرویی ثبت نشده است" desc="اعضای تیم داخلی مجموعه را اضافه کنید تا پرداخت حقوق و هزینه‌هایشان را راحت ثبت کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> افزودن نیرو</button>} /></div> :
+      <div className="cards-grid">{list.map((s: Staff) => { const st = stats(s.id); return <article className="card client-card" key={s.id}>
+        <div className="top"><Avatar name={s.name} size={46} /><div style={{ flex: 1, minWidth: 0 }}><h4>{s.name}</h4><div className="co">{s.role || '—'} · {s.phone}</div>{s.email && <div className="co" style={{ fontSize: 12 }} dir="ltr">{s.email}</div>}</div></div>
+        <div className="stat-mini"><div><small>حقوق ماهانه</small><b className="num">{s.monthlySalary ? moneyShort(s.monthlySalary) : '—'}</b></div><div><small>پرداخت این ماه</small><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(st.month)}</b></div><div><small>جمع پرداختی‌ها</small><b className="num">{moneyShort(st.total)}</b></div></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, fontSize: 12.5, color: 'var(--muted)' }}><span>از {formatJalali(s.createdAt, false)}</span></div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 13 }}><button className="btn btn-accent btn-sm" style={{ flex: 1 }} onClick={() => onPaySalary(s)}><IconCash width={15} height={15} /> ثبت پرداخت حقوق</button><button className="icon-btn" onClick={() => onEdit(s)}><IconEdit width={15} height={15} /></button><button className="icon-btn" onClick={() => onDelete(s)}><IconTrash width={15} height={15} /></button></div>
+      </article> })}</div>}
+  </>
+}
+
+function StaffFormModal({ staff, onClose, onSave }: any) {
+  const [name, setName] = useState(staff?.name || ''); const [role, setRole] = useState(staff?.role || ''); const [phone, setPhone] = useState(staff?.phone || ''); const [email, setEmail] = useState(staff?.email || ''); const [monthlySalary, setMonthlySalary] = useState(staff?.monthlySalary || 0); const [notes, setNotes] = useState(staff?.notes || '')
+  return <Modal open onClose={onClose} title={staff ? 'ویرایش نیروی مجموعه' : 'افزودن نیروی جدید'} subtitle="اعضای تیم داخلی — پرداخت حقوقشان از بخش هزینه‌ها با اتصال به فاکتور ثبت می‌شود">
+    <div className="form-grid">
+      <Field label="نام و نام خانوادگی" req><input className="input big-inp" value={name} onChange={e => setName(e.target.value)} placeholder="مثلاً علی کریمی" autoFocus /></Field>
+      <Field label="سمت / نقش"><input className="input" value={role} onChange={e => setRole(e.target.value)} placeholder="مثلاً طراح، پشتیبانی، مدیر محتوا…" /></Field>
+      <Field label="شماره موبایل"><input className="input" value={phone} onChange={e => setPhone(e.target.value)} placeholder="0912 …" dir="ltr" style={{ textAlign: 'right' }} /></Field>
+      <Field label="ایمیل"><input className="input" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.ir" dir="ltr" style={{ textAlign: 'right' }} /></Field>
+      <Field label="حقوق ماهانه (تومان)" hint="برای ثبت سریع پرداخت حقوق استفاده می‌شود"><NumInput value={monthlySalary} onChange={setMonthlySalary} placeholder="0" /></Field>
+      <Field label="یادداشت"><input className="input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="هر نکته‌ای…" /></Field>
+    </div>
+    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!name.trim()} onClick={() => onSave({ id: staff?.id || uid(), name: name.trim(), role: role.trim() || undefined, phone: phone.trim(), email: email.trim() || undefined, monthlySalary: monthlySalary || undefined, notes: notes.trim() || undefined, createdAt: staff?.createdAt || todayISO() } as Staff)}><IconCheck width={16} height={16} /> {staff ? 'ذخیره تغییرات' : 'افزودن نیرو'}</button></div>
+  </Modal>
 }
 
 /* ================= Projects ================= */
@@ -1422,7 +1466,7 @@ function SettingsPage({ db, setDb, toast, askConfirm, installApp }: any) {
       </div>
       <div className="card card-pad danger-zone"><div className="card-head"><div><h3 style={{ color: 'var(--red)' }}>بازنشانی داده نمونه</h3><p>همه تغییرات پاک و داده نمایشی اولیه برگردانده می‌شود</p></div></div>
         <button className="btn btn-danger" onClick={() => askConfirm('بازنشانی کامل', 'همه داده‌های فعلی حذف و سیستم به حالت نمونه برمی‌گردد. ادامه بدهیم؟', () => { setDb(seedDB()); setS(seedDB().settings); toast('داده نمونه بازیابی شد') })}>بازنشانی سیستم</button>
-        <button className="btn btn-danger" style={{ marginTop: 10 }} onClick={() => askConfirm('پاک‌کردن کامل اطلاعات', 'همه اطلاعات برنامه به‌طور کامل پاک می‌شود — مشتریان، فاکتورها، هزینه‌ها، پروژه‌ها، حساب‌ها و تنظیمات — و برنامه کاملاً خالی شروع به کار می‌کند. این عمل قابل بازگشت نیست؛ اگر لازم دارید، اول از بخش پشتیبان فایل پشتیبان بگیرید.', () => { const empty: DB = { accounts: [], clients: [], projects: [], invoices: [], expenses: [], incomes: [], transfers: [], services: [], settings: { businessName: '', businessSub: '', phone: '', email: '', address: '', sheba: '', cardNumber: '', defaultTax: 10, taxTitle: 'مالیات بر ارزش افزوده', monthlyGoal: 0, targetMargin: 30, ownerName: '' } }; setDb(empty); setS(empty.settings); toast('همه اطلاعات پاک شد؛ برنامه کاملاً خالی است') })}>پاک‌کردن کامل همه اطلاعات</button>
+        <button className="btn btn-danger" style={{ marginTop: 10 }} onClick={() => askConfirm('پاک‌کردن کامل اطلاعات', 'همه اطلاعات برنامه به‌طور کامل پاک می‌شود — مشتریان، فاکتورها، هزینه‌ها، پروژه‌ها، حساب‌ها و تنظیمات — و برنامه کاملاً خالی شروع به کار می‌کند. این عمل قابل بازگشت نیست؛ اگر لازم دارید، اول از بخش پشتیبان فایل پشتیبان بگیرید.', () => { const empty: DB = { accounts: [], clients: [], projects: [], staff: [], invoices: [], expenses: [], incomes: [], transfers: [], services: [], settings: { businessName: '', businessSub: '', phone: '', email: '', address: '', sheba: '', cardNumber: '', defaultTax: 10, taxTitle: 'مالیات بر ارزش افزوده', monthlyGoal: 0, targetMargin: 30, ownerName: '' } }; setDb(empty); setS(empty.settings); toast('همه اطلاعات پاک شد؛ برنامه کاملاً خالی است') })}>پاک‌کردن کامل همه اطلاعات</button>
       </div>
     </div>
   </div>
@@ -1601,7 +1645,7 @@ function InvoiceView({ db, inv, client, project, onClose, onPay, onEdit, onDelet
         <div style={{ textAlign: 'left' }}><div style={{ fontSize: 13, color: 'var(--muted)' }}>{isExp ? 'فاکتور هزینه — پرداختنی' : 'صورتحساب فروش خدمات'}</div><div className="num" style={{ fontSize: 22, fontWeight: 600 }}>{inv.number}</div><Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge>{isExp && <span style={{ marginInlineStart: 6, display: 'inline-block', verticalAlign: 'middle' }}><Badge tone="red">هزینه‌ای</Badge></span>}</div>
       </div>
       <div className="doc-meta">
-        <div className="box"><small>صورتحساب برای</small><b>{client?.name}</b><div style={{ fontSize: 13, color: 'var(--ink2)', marginTop: 3 }}>{client?.phone}{client?.email ? ' · ' + client.email : ''}<br />{client?.address || ''}</div></div>
+        <div className="box"><small>{isExp ? 'پرداخت به' : 'صورتحساب برای'}</small><b>{client?.name || (db.staff || []).find((s: Staff) => s.id === inv.staffId)?.name || '—'}</b><div style={{ fontSize: 13, color: 'var(--ink2)', marginTop: 3 }}>{client?.phone}{client?.email ? ' · ' + client.email : ''}<br />{client?.address || ''}</div></div>
         <div className="box"><small>جزئیات فاکتور</small><div style={{ fontSize: 13.5, lineHeight: 2 }}>تاریخ صدور: <b>{formatJalali(inv.issueDate)}</b><br />مهلت پرداخت: <b>{formatJalali(inv.dueDate)}</b> ({relDayLabel(inv.dueDate)}){project && <><br />پروژه: <b>{project.name}</b></>}</div></div>
       </div>
       <div className="table-wrap"><table><thead><tr><th>#</th><th>شرح خدمت</th><th>تعداد</th><th>نرخ واحد</th><th>مبلغ</th></tr></thead><tbody>
@@ -1676,17 +1720,26 @@ function PaymentModal({ db, inv, onClose, onSave }: any) {
   </Modal>
 }
 
-function ExpenseFormModal({ db, exp, onClose, onSave, onDelete }: any) {
+function ExpenseFormModal({ db, exp, onClose, onSave, onDelete, onCreateInvoice }: any) {
   const [step, setStep] = useState(0)
   const steps = ['عنوان و دسته', 'مبلغ', 'تاریخ و پرداخت', 'فاکتور مرتبط']
   const [title, setTitle] = useState(exp?.title || ''); const [category, setCategory] = useState(exp?.category || EXPENSE_CATEGORIES[0])
   const [amount, setAmount] = useState(exp?.amount || 0); const [date, setDate] = useState(exp?.date || todayISO())
   const [accountId, setAccountId] = useState(exp?.accountId || db.accounts[0]?.id || ''); const [method, setMethod] = useState(exp?.method || 'انتقال بانکی')
-  const [projectId, setProjectId] = useState(exp?.projectId || ''); const [invoiceId, setInvoiceId] = useState(exp?.invoiceId || ''); const [recurring, setRecurring] = useState(!!exp?.recurring); const [notes, setNotes] = useState(exp?.notes || '')
+  const [projectId, setProjectId] = useState(exp?.projectId || ''); const [invoiceId, setInvoiceId] = useState(exp?.invoiceId || '');
+  const [staffId, setStaffId] = useState(exp?.staffId || '')
+  const [showCreate, setShowCreate] = useState(false); const [cTitle, setCTitle] = useState(''); const [cAmount, setCAmount] = useState(0); const [cDue, setCDue] = useState(todayISO()); const [cClientId, setCClientId] = useState(''); const [recurring, setRecurring] = useState(!!exp?.recurring); const [notes, setNotes] = useState(exp?.notes || '')
   const chips: { label: string; value: string; step: number }[] = []
   if (step >= 1) { chips.push({ label: 'هزینه', value: title.trim() || '—', step: 0 }); chips.push({ label: 'دسته', value: category, step: 0 }) }
   if (step >= 2) chips.push({ label: 'مبلغ', value: money(amount), step: 1 })
-  if (step >= 3) { const ivx = db.invoices.find((i: Invoice) => i.id === invoiceId); chips.push({ label: 'فاکتور مرتبط', value: ivx ? ivx.number : 'بدون فاکتور', step: 3 }) }
+  if (step >= 3) { const ivx = db.invoices.find((i: Invoice) => i.id === invoiceId); chips.push({ label: 'فاکتور مرتبط', value: ivx ? ivx.number : 'انتخاب نشده', step: 3 }) }
+  const expInvoices = db.invoices.filter((i: Invoice) => i.kind === 'expense' && i.status !== 'cancelled').sort((x: Invoice, y: Invoice) => y.issueDate.localeCompare(x.issueDate))
+  const staffObj = (db.staff || []).find((s: Staff) => s.id === staffId)
+  const openCreate = () => { setCTitle(title.trim()); setCAmount(amount); setCDue(date); setCClientId(db.clients[0]?.id || ''); setShowCreate(true) }
+  const createInvoice = () => {
+    const inv: Invoice = { id: uid(), number: nextInvoiceNumber(db), clientId: staffId ? '' : cClientId, staffId: staffId || undefined, projectId: projectId || undefined, title: cTitle.trim() || title.trim() || category, kind: 'expense', items: [{ id: uid(), desc: cTitle.trim() || title.trim() || category, qty: 1, rate: cAmount }], discountPct: 0, taxRate: 0, status: 'paid', issueDate: date, dueDate: cDue, notes: '', payments: [], createdAt: todayISO() }
+    onCreateInvoice?.(inv); setInvoiceId(inv.id); setShowCreate(false)
+  }
   return <Modal open onClose={onClose} title={exp ? 'ویرایش هزینه' : 'ثبت هزینه جدید'} subtitle="چهار قدم ساده — عنوان، مبلغ، پرداخت، فاکتور مرتبط">
     <WizardSteps labels={steps} current={step} onGo={setStep} />
     <SumChips items={chips} onGo={setStep} />
@@ -1715,15 +1768,28 @@ function ExpenseFormModal({ db, exp, onClose, onSave, onDelete }: any) {
         <Field label="تاریخ پرداخت" req><JalaliDatePicker value={date} onChange={setDate} /></Field>
         <Field label="پرداخت از حساب" req><Select value={accountId} onChange={setAccountId} options={db.accounts.map((a: Account) => ({ value: a.id, label: a.name, sub: `موجودی ${moneyShort(accountBalance(db, a.id))}` }))} /></Field>
         <Field label="پروژه مرتبط (اختیاری)"><Select value={projectId} onChange={setProjectId} placeholder="هزینه عمومی دفتر" options={[{ value: '', label: 'هزینه عمومی دفتر' }, ...db.projects.map((pr: Project) => ({ value: pr.id, label: pr.name }))]} /></Field>
+        <Field label="پرداخت به نیروی مجموعه"><Select value={staffId} onChange={setStaffId} placeholder="بدون نیروی مشخص" options={[{ value: '', label: 'بدون نیروی مشخص' }, ...(db.staff || []).map((s: Staff) => ({ value: s.id, label: s.name, sub: s.role || undefined }))]} /></Field>
         <Field label="روش پرداخت"><Select value={method} onChange={setMethod} options={['انتقال بانکی', 'کارتخوان', 'نقد', 'چک'].map(m => ({ value: m, label: m }))} /></Field>
         <div style={{ paddingTop: 24 }}><Tick checked={recurring} onChange={setRecurring} label="هزینه تکرارشونده" desc="حقوق، اجاره و اشتراک‌های ماهانه" /></div>
         <Field label="توضیحات"><textarea className="input" placeholder="هر نکته‌ای که بعداً به یاد بیاورید…" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
       </div>
     </div>}
     {step === 3 && <div className="step-panel" key="s3">
-      <h4 className="step-title">این هزینه به کدام فاکتور مربوط است؟</h4>
-      <p className="step-sub">در پایان ثبت، فاکتور مرتبط را انتخاب کنید تا هزینه در سود همان پروژه لحاظ شود؛ اگر هزینه عمومی است، «بدون فاکتور مرتبط» بماند.</p>
-      <Field label="فاکتور مرتبط" hint="اختیاری — هزینه‌های عمومی دفتر بدون فاکتور ثبت می‌شوند"><Select searchable value={invoiceId} onChange={setInvoiceId} placeholder="بدون فاکتور مرتبط" options={[{ value: '', label: 'بدون فاکتور مرتبط' }, ...db.invoices.filter((i: Invoice) => i.status !== 'cancelled').sort((x: Invoice, y: Invoice) => y.issueDate.localeCompare(x.issueDate)).map((i: Invoice) => ({ value: i.id, label: `${i.number} · ${db.clients.find((c: Client) => c.id === i.clientId)?.name || ''}`, sub: moneyShort(invoiceTotal(i)) }))]} /></Field>
+      <h4 className="step-title">این هزینه مربوط به کدام فاکتور است؟</h4>
+      <p className="step-sub">انتخاب فاکتور الزامی است؛ اگر برای این هزینه فاکتوری ندارید، همین‌جا بسازید تا خودش ثبت و به هزینه وصل شود — دیگر لازم نیست جدا فاکتور بزنید.</p>
+      <Field label="فاکتور هزینه مرتبط" req hint={expInvoices.length === 0 ? 'هنوز فاکتور هزینه‌ای نیست؛ با دکمه زیر بسازید' : undefined}><Select searchable value={invoiceId} onChange={setInvoiceId} placeholder="انتخاب فاکتور هزینه…" options={expInvoices.map((i: Invoice) => ({ value: i.id, label: `${i.number} · ${db.clients.find((c: Client) => c.id === i.clientId)?.name || (db.staff || []).find((s: Staff) => s.id === i.staffId)?.name || '—'}`, sub: moneyShort(invoiceTotal(i)) }))} /></Field>
+      {!showCreate ? <button type="button" className="btn btn-ghost btn-sm" onClick={openCreate}><IconPlus width={15} height={15} /> ساخت فاکتور هزینه جدید</button> :
+      <div className="review-box" style={{ marginTop: 14 }}>
+        <div className="r"><span>نوع</span><b style={{ color: 'var(--red)' }}>فاکتور هزینه (پرداختنی)</b></div>
+        <Field label="شرح فاکتور"><input className="input" value={cTitle} onChange={e => setCTitle(e.target.value)} placeholder="مثلاً حقوق مدیر محتوا" /></Field>
+        <Field label="مبلغ فاکتور (تومان)" req>{moneyField(cAmount, setCAmount)}</Field>
+        {staffId ? <div className="r"><span>طرف حساب</span><b>نیروی مجموعه — {staffObj?.name || ''}</b></div> : <Field label="طرف حساب" req hint="مشتری یا پیمانکار این هزینه"><Select searchable value={cClientId} onChange={setCClientId} placeholder="انتخاب طرف حساب…" options={db.clients.map((c: Client) => ({ value: c.id, label: c.name }))} /></Field>}
+        <Field label="سررسید پرداخت"><JalaliDatePicker value={cDue} onChange={setCDue} /></Field>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <button type="button" className="btn btn-accent btn-sm" disabled={!cAmount || (!staffId && !cClientId)} onClick={createInvoice}><IconPlus width={15} height={15} /> ساخت فاکتور و اتصال</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}>انصراف</button>
+        </div>
+      </div>}
     </div>}
     <div className="wizard-actions">
       {step === 0
@@ -1732,14 +1798,20 @@ function ExpenseFormModal({ db, exp, onClose, onSave, onDelete }: any) {
       <span className="step-count">مرحله {faNum(step + 1)} از {faNum(steps.length)}</span>
       {step < steps.length - 1
         ? <button className="btn btn-accent next-btn" disabled={step === 0 ? !title.trim() : !amount} onClick={() => setStep(step + 1)}>{step === 0 ? 'مرحله بعد: مبلغ' : step === 1 ? 'مرحله بعد: تاریخ و پرداخت' : 'مرحله بعد: فاکتور مرتبط'}</button>
-        : <button className="btn btn-accent next-btn" disabled={!title.trim() || !amount} onClick={() => onSave({ id: exp?.id || uid(), title: title.trim(), category, amount, date, accountId, method, projectId: projectId || (invoiceId ? db.invoices.find((i: Invoice) => i.id === invoiceId)?.projectId : undefined), invoiceId: invoiceId || undefined, recurring, notes, createdAt: exp?.createdAt || todayISO() } as Expense)}><IconCheck width={16} height={16} /> {exp ? 'ذخیره تغییرات' : 'ثبت هزینه'}</button>}
+        : <button className="btn btn-accent next-btn" disabled={!title.trim() || !amount || !invoiceId} onClick={() => onSave({ id: exp?.id || uid(), title: title.trim(), category, amount, date, accountId, method, projectId: projectId || (invoiceId ? db.invoices.find((i: Invoice) => i.id === invoiceId)?.projectId : undefined), invoiceId: invoiceId || undefined, staffId: staffId || undefined, recurring, notes, createdAt: exp?.createdAt || todayISO() } as Expense)}><IconCheck width={16} height={16} /> {exp ? 'ذخیره تغییرات' : 'ثبت هزینه'}</button>}
       {exp && onDelete && <button className="btn btn-danger" style={{ marginInlineStart: 'auto' }} onClick={onDelete}><IconTrash width={15} height={15} /> حذف هزینه</button>}
     </div>
   </Modal>
 }
 
-function IncomeFormModal({ db, inc, onClose, onSave, onDelete }: any) {
+function IncomeFormModal({ db, inc, onClose, onSave, onDelete, onCreateInvoice }: any) {
   const [title, setTitle] = useState(inc?.title || ''); const [category, setCategory] = useState(inc?.category || INCOME_CATEGORIES[0]); const [amount, setAmount] = useState(inc?.amount || 0); const [date, setDate] = useState(inc?.date || todayISO()); const [accountId, setAccountId] = useState(inc?.accountId || db.accounts[0]?.id || ''); const [notes, setNotes] = useState(inc?.notes || ''); const [invoiceId, setInvoiceId] = useState(inc?.invoiceId || '')
+  const [showCreate, setShowCreate] = useState(false); const [cTitle, setCTitle] = useState(''); const [cAmount, setCAmount] = useState(0); const [cDue, setCDue] = useState(todayISO()); const [cClientId, setCClientId] = useState('')
+  const openCreate = () => { setCTitle(title.trim()); setCAmount(amount); setCDue(date); setCClientId(db.clients[0]?.id || ''); setShowCreate(true) }
+  const createInvoice = () => {
+    const inv: Invoice = { id: uid(), number: nextInvoiceNumber(db), clientId: cClientId, title: cTitle.trim() || title.trim() || category, kind: 'income', items: [{ id: uid(), desc: cTitle.trim() || title.trim() || category, qty: 1, rate: cAmount }], discountPct: 0, taxRate: 0, status: 'paid', issueDate: date, dueDate: cDue, notes: '', payments: [], createdAt: todayISO() }
+    onCreateInvoice?.(inv); setInvoiceId(inv.id); setShowCreate(false)
+  }
   return <Modal open onClose={onClose} title={inc ? 'ویرایش درآمد' : 'ثبت سایر درآمد'} subtitle="درآمدهایی غیر از دریافت فاکتور — مثل سود بانکی یا فروش جانبی">
     <div className="form-grid">
       <Field label="عنوان درآمد"><input className="input" value={title} onChange={e => setTitle(e.target.value)} placeholder="مثلاً سود سپرده بانکی" /></Field>
@@ -1747,10 +1819,21 @@ function IncomeFormModal({ db, inc, onClose, onSave, onDelete }: any) {
       <Field label="مبلغ (تومان)">{moneyField(amount, setAmount)}</Field>
       <Field label="تاریخ واریز"><JalaliDatePicker value={date} onChange={setDate} /></Field>
       <Field label="واریز به حساب"><Select value={accountId} onChange={setAccountId} options={db.accounts.map((a: Account) => ({ value: a.id, label: a.name, sub: `موجودی ${moneyShort(accountBalance(db, a.id))}` }))} /></Field>
-      <Field label="فاکتور مرتبط (اختیاری)"><Select searchable value={invoiceId} onChange={setInvoiceId} placeholder="بدون فاکتور مرتبط" options={[{ value: '', label: 'بدون فاکتور مرتبط' }, ...db.invoices.filter((i: Invoice) => i.status !== 'cancelled').sort((x: Invoice, y: Invoice) => y.issueDate.localeCompare(x.issueDate)).map((i: Invoice) => ({ value: i.id, label: `${i.number} · ${db.clients.find((c: Client) => c.id === i.clientId)?.name || ''}`, sub: moneyShort(invoiceTotal(i)) }))]} /></Field>
+      <Field label="فاکتور درآمد مرتبط" req hint="انتخاب فاکتور الزامی است"><Select searchable value={invoiceId} onChange={setInvoiceId} placeholder="انتخاب فاکتور درآمد…" options={db.invoices.filter((i: Invoice) => i.kind !== 'expense' && i.status !== 'cancelled').sort((x: Invoice, y: Invoice) => y.issueDate.localeCompare(x.issueDate)).map((i: Invoice) => ({ value: i.id, label: `${i.number} · ${db.clients.find((c: Client) => c.id === i.clientId)?.name || ''}`, sub: moneyShort(invoiceTotal(i)) }))} /></Field>
+      {!showCreate ? <button type="button" className="btn btn-ghost btn-sm" style={{ gridColumn: '1/-1' }} onClick={openCreate}><IconPlus width={14} height={14} /> ساخت فاکتور درآمد جدید</button> :
+      <div className="review-box" style={{ marginTop: 12, gridColumn: '1/-1' }}>
+        <Field label="شرح فاکتور"><input className="input" value={cTitle} onChange={e => setCTitle(e.target.value)} /></Field>
+        <Field label="مبلغ فاکتور (تومان)" req>{moneyField(cAmount, setCAmount)}</Field>
+        <Field label="مشتری" req><Select searchable value={cClientId} onChange={setCClientId} placeholder="انتخاب مشتری…" options={db.clients.map((c: Client) => ({ value: c.id, label: c.name }))} /></Field>
+        <Field label="سررسید دریافت"><JalaliDatePicker value={cDue} onChange={setCDue} /></Field>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <button type="button" className="btn btn-accent btn-sm" disabled={!cAmount || !cClientId} onClick={createInvoice}><IconPlus width={14} height={14} /> ساخت فاکتور و اتصال</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowCreate(false)}>انصراف</button>
+        </div>
+      </div>}
       <Field label="توضیحات"><input className="input" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
     </div>
-    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!title.trim() || !amount} onClick={() => onSave({ id: inc?.id || uid(), title: title.trim(), category, amount, date, accountId, invoiceId: invoiceId || undefined, notes, createdAt: inc?.createdAt || todayISO() } as OtherIncome)}><IconCheck width={16} height={16} /> ذخیره درآمد</button>{inc && onDelete && <button className="btn btn-danger" style={{ marginInlineStart: 'auto' }} onClick={onDelete}><IconTrash width={15} height={15} /> حذف درآمد</button>}</div>
+    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!title.trim() || !amount || !invoiceId} onClick={() => onSave({ id: inc?.id || uid(), title: title.trim(), category, amount, date, accountId, invoiceId: invoiceId || undefined, notes, createdAt: inc?.createdAt || todayISO() } as OtherIncome)}><IconCheck width={16} height={16} /> ذخیره درآمد</button>{inc && onDelete && <button className="btn btn-danger" style={{ marginInlineStart: 'auto' }} onClick={onDelete}><IconTrash width={15} height={15} /> حذف درآمد</button>}</div>
   </Modal>
 }
 function ClientFormModal({ client, onClose, onSave }: any) {

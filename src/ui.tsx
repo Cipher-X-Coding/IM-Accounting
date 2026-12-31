@@ -29,6 +29,7 @@ export const IconCash = s(<><rect x="2.5" y="6" width="19" height="12" rx="2"/><
 export const IconSwap = s(<><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></>)
 export const IconBell = s(<><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></>)
 export const IconTrend = s(<><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></>)
+export const IconStaff = s(<><rect x="3" y="7.5" width="18" height="12" rx="2.5"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5M3 13h18M12 13v2.4"/></>)
 export const LogoMark = ({ size = 36 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
     <rect width="64" height="64" rx="16" fill="#fff" fillOpacity=".08"/>

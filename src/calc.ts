@@ -6,7 +6,7 @@ export function invoiceDiscountAmt(inv: Invoice) { return Math.round(invoiceSubt
 export function invoiceTaxAmt(inv: Invoice) { return Math.round((invoiceSubtotal(inv) - invoiceDiscountAmt(inv)) * (inv.taxRate || 0) / 100) }
 export function invoiceTotal(inv: Invoice) { return invoiceSubtotal(inv) - invoiceDiscountAmt(inv) + invoiceTaxAmt(inv) }
 export function invoicePaid(inv: Invoice) { return inv.payments.reduce((s, p) => s + p.amount, 0) }
-export function invoiceRemaining(inv: Invoice) { return Math.max(0, invoiceTotal(inv) - invoicePaid(inv)) }
+export function invoiceRemaining(inv: Invoice) { return inv.status === 'paid' && inv.payments.length === 0 ? 0 : Math.max(0, invoiceTotal(inv) - invoicePaid(inv)) }
 export function invKind(inv: Invoice): 'income' | 'expense' { return inv.kind === 'expense' ? 'expense' : 'income' }
 
 /** effective status: paid / overdue derived */
@@ -14,6 +14,7 @@ export function effectiveStatus(inv: Invoice): Invoice['status'] {
   if (inv.status === 'cancelled' || inv.status === 'draft') return inv.status
   const total = invoiceTotal(inv), paid = invoicePaid(inv)
   if (total > 0 && paid >= total) return 'paid'
+  if (inv.status === 'paid' && inv.payments.length === 0) return 'paid'
   if (inv.dueDate < todayISO() && paid > 0) return 'overdue'
   if (inv.dueDate < todayISO() && paid === 0) return 'overdue'
   if (paid > 0) return 'partial'
