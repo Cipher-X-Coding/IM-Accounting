@@ -199,27 +199,6 @@ export default function App() {
           <div className="nav-label">تحلیل و سیستم</div>
           {navItems.slice(6).map(n => <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => setView(n.id)}>{n.icon}{n.label}{n.badge ? <span className="count">{faNum(n.badge)}</span> : null}</button>)}
         </nav>
-      <button type="button" className={`fab fab-search-btn${navCompact ? ' compact' : ''}`} aria-label="جستجوی سراسری" onClick={() => setSearchOpen(true)}><IconSearch width={22} height={22} /></button>
-      <div className={`fab-create-wrap${navCompact ? ' compact' : ''}`}>
-        {fabMenu && <>
-          <div className="fab-backdrop" onClick={() => setFabMenu(false)} />
-          <div className="fab-menu">
-            {fabActions.map((a, i) => <button type="button" key={a.label} style={{ animationDelay: (i * 40) + 'ms' }} onClick={() => { a.fn(); setFabMenu(false) }}><span className="fab-mi" style={{ background: a.bg, color: a.fg }}>{a.icon}</span>{a.label}</button>)}
-          </div>
-        </>}
-        <button type="button" className={`fab fab-create-btn${fabMenu ? ' open' : ''}`} aria-label="ثبت سریع" onClick={() => setFabMenu(!fabMenu)}><IconPlus width={24} height={24} /></button>
-      </div>
-      {searchOpen && <div className="gsearch-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSearchOpen(false) }}>
-        <div className="gsearch-panel">
-          <div className="gsearch-input"><IconSearch width={20} height={20} /><input autoFocus value={overlayQ} onChange={e => { setOverlayQ(e.target.value); setOverlayIdx(0) }} placeholder="جستجو در کل سیستم: مشتری، فاکتور، پروژه، هزینه، درآمد…" onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOverlayIdx(i => Math.min(i + 1, overlayResults.length - 1)) } else if (e.key === 'ArrowUp') { e.preventDefault(); setOverlayIdx(i => Math.max(i - 1, 0)) } else if (e.key === 'Enter' && overlayResults[overlayIdx]) { pickSearch(overlayResults[overlayIdx]) } else if (e.key === 'Escape') setSearchOpen(false) }} />{overlayQ && <button type="button" onClick={() => setOverlayQ('')}><IconX width={15} height={15} /></button>}</div>
-          <div className="gsearch-results">
-            {overlayQ.trim().length < 2 ? <div className="gsearch-hint">حداقل دو حرف بنویسید تا نتایج نمایش داده شود</div>
-              : overlayResults.length === 0 ? <div className="gsearch-hint">نتیجه‌ای پیدا نشد</div>
-              : overlayResults.map((r, i) => <button type="button" key={i} className={i === overlayIdx ? 'active' : ''} onMouseEnter={() => setOverlayIdx(i)} onClick={() => pickSearch(r)}><Badge tone="gray">{r.kind}</Badge><span className="gs-main"><span className="row-main">{r.title}</span><small>{r.sub}</small></span></button>)}
-          </div>
-          <div className="gsearch-foot"><span>↑ ↓ جابه‌جایی</span><span>Enter انتخاب</span><span>Esc بستن</span></div>
-        </div>
-      </div>}
         <div className="side-foot">
           <div className="cash-pill"><small>موجودی کل حساب‌ها</small><strong>{moneyShort(totalCash)}</strong>{curIncome - curExpense !== 0 && <div className="trend">{curIncome - curExpense >= 0 ? '▲' : '▼'} سود این ماه: {moneyShort(Math.abs(curIncome - curExpense))}</div>}<Sparkline values={series.map((s: any) => s.profit)} /></div>
           <div style={{ fontSize: 11.5, color: '#7E8F85', padding: '0 6px' }}>داده نمونه · ذخیره خودکار روی همین مرورگر</div>
@@ -271,6 +250,27 @@ export default function App() {
       <nav className={`mobile-nav${navCompact ? ' compact' : ''}`} onClick={() => expandNav()}>
         {navItems.filter(n => ['dashboard', 'invoices', 'expenses', 'clients', 'reports'].includes(n.id)).map(n => <button key={n.id} className={view === n.id ? 'active' : ''} onClick={() => setView(n.id)}>{n.icon}<span className="mnav-label">{n.label.replace(' و درآمدها', '')}</span></button>)}
       </nav>
+      <button type="button" className={`fab fab-search-btn${navCompact ? ' compact' : ''}`} aria-label="جستجوی سراسری" onClick={() => setSearchOpen(true)}><IconSearch width={22} height={22} /></button>
+      <div className={`fab-create-wrap${navCompact ? ' compact' : ''}`}>
+        {fabMenu && <>
+          <div className="fab-backdrop" onClick={() => setFabMenu(false)} />
+          <div className="fab-menu">
+            {fabActions.map((a, i) => <button type="button" key={a.label} style={{ animationDelay: (i * 40) + 'ms' }} onClick={() => { a.fn(); setFabMenu(false) }}><span className="fab-mi" style={{ background: a.bg, color: a.fg }}>{a.icon}</span>{a.label}</button>)}
+          </div>
+        </>}
+        <button type="button" className={`fab fab-create-btn${fabMenu ? ' open' : ''}`} aria-label="ثبت سریع" onClick={() => setFabMenu(!fabMenu)}><IconPlus width={24} height={24} /></button>
+      </div>
+      {searchOpen && <div className="gsearch-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSearchOpen(false) }}>
+        <div className="gsearch-panel">
+          <div className="gsearch-input"><IconSearch width={20} height={20} /><input autoFocus value={overlayQ} onChange={e => { setOverlayQ(e.target.value); setOverlayIdx(0) }} placeholder="جستجو در کل سیستم: مشتری، فاکتور، پروژه، هزینه، درآمد…" onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOverlayIdx(i => Math.min(i + 1, overlayResults.length - 1)) } else if (e.key === 'ArrowUp') { e.preventDefault(); setOverlayIdx(i => Math.max(i - 1, 0)) } else if (e.key === 'Enter' && overlayResults[overlayIdx]) { pickSearch(overlayResults[overlayIdx]) } else if (e.key === 'Escape') setSearchOpen(false) }} />{overlayQ && <button type="button" onClick={() => setOverlayQ('')}><IconX width={15} height={15} /></button>}</div>
+          <div className="gsearch-results">
+            {overlayQ.trim().length < 2 ? <div className="gsearch-hint">حداقل دو حرف بنویسید تا نتایج نمایش داده شود</div>
+              : overlayResults.length === 0 ? <div className="gsearch-hint">نتیجه‌ای پیدا نشد</div>
+              : overlayResults.map((r, i) => <button type="button" key={i} className={i === overlayIdx ? 'active' : ''} onMouseEnter={() => setOverlayIdx(i)} onClick={() => pickSearch(r)}><Badge tone="gray">{r.kind}</Badge><span className="gs-main"><span className="row-main">{r.title}</span><small>{r.sub}</small></span></button>)}
+          </div>
+          <div className="gsearch-foot"><span>↑ ↓ جابه‌جایی</span><span>Enter انتخاب</span><span>Esc بستن</span></div>
+        </div>
+      </div>}
 
       {/* ---------- Modals ---------- */}
       {invModal && <InvoiceFormModal key={invModal.mode + (invModal.inv?.id || 'new')} db={db} inv={invModal.inv} onClose={() => setInvModal(null)}
