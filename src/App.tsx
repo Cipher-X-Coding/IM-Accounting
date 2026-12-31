@@ -1279,6 +1279,36 @@ function ReportsPage({ db, clientById, series, toast }: any) {
 }
 
 /* ================= Settings ================= */
+
+function DesktopUpdateCard() {
+  const td = typeof window !== 'undefined' ? (window as any).tarazDesktop : undefined
+  const [status, setStatus] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [ver, setVer] = useState('')
+  useEffect(() => {
+    if (!td) return
+    td.getVersion?.().then((v: string) => setVer(v || '')).catch(() => {})
+    td.onUpdateStatus?.((s: string) => setStatus(s))
+  }, [])
+  const run = async () => {
+    if (!td?.updateApp || busy) return
+    setBusy(true); setStatus('در حال بررسی آخرین نسخه در گیت‌هاب…')
+    try {
+      const r = await td.updateApp()
+      if (r?.upToDate) setStatus(`شما روی آخرین نسخه هستید (${r.tag})`)
+      else if (r && !r.ok) setStatus('خطا در به‌روزرسانی: ' + (r.error || 'نامشخص'))
+    } catch (e: any) { setStatus('خطا در به‌روزرسانی: ' + (e?.message || 'نامشخص')) }
+    setBusy(false)
+  }
+  return <div className="card card-pad"><div className="card-head"><div><h3>نسخه دسکتاپ ویندوز</h3><p>اجرا روی سیستم حسابداری و به‌روزرسانی خودکار از گیت‌هاب</p></div></div>
+    {td ? <>
+      <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 2, margin: '0 0 12px' }}>شما در حال اجرای نسخه دسکتاپ هستید{ver ? ` · نسخه وب فعلی: ${ver}` : ''}. با دکمه زیر، آخرین نسخه از گیت‌هاب دانلود و نصب می‌شود و برنامه خودکار راه‌اندازی مجدد می‌کند؛ اطلاعات شما که روی همین سیستم ذخیره شده پاک نمی‌شود.</p>
+      <button className="btn btn-accent" disabled={busy} onClick={run}><IconDownload width={16} height={16} /> {busy ? 'در حال به‌روزرسانی…' : 'به‌روزرسانی از گیت‌هاب'}</button>
+      {status && <p style={{ fontSize: 12.5, color: 'var(--ink2)', marginTop: 10, fontWeight: 650 }}>{status}</p>}
+    </> : <p style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 2, margin: 0 }}>به‌روزرسانی خودکار فقط در نسخه دسکتاپ ویندوز فعال است. برای سیستم حسابداری، آخرین فایل اجرایی را از بخش انتشارهای (Releases) گیت‌هاب دانلود و نصب کنید؛ به‌روزرسانی‌های بعدی از همین تنظیمات با یک دکمه انجام می‌شود. این نسخه مرورگر برای استفاده آنلاین است.</p>}
+  </div>
+}
+
 function SettingsPage({ db, setDb, toast, askConfirm, installApp }: any) {
   const [s, setS] = useState(db.settings)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -1330,6 +1360,7 @@ function SettingsPage({ db, setDb, toast, askConfirm, installApp }: any) {
         <div className="calc-box" style={{ marginTop: 14 }}><div className="r"><span>مثال روی 10 میلیون تومان</span><b>{moneyShort(10_000_000 * (s.defaultTax || 0) / 100)}</b></div><div className="r"><span>جمع با مالیات</span><b>{moneyShort(10_000_000 + 10_000_000 * (s.defaultTax || 0) / 100)}</b></div></div>
         <div className="modal-actions"><button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> ذخیره مالیات</button></div>
       </div>
+            <DesktopUpdateCard />
             <div className="card card-pad"><div className="card-head"><div><h3>خدمات و تعرفه‌ها</h3><p>خدماتی که ارائه می‌دهید؛ هنگام صدور فاکتور با یک انتخاب به سطرهای فاکتور اضافه می‌شوند</p></div></div>
         {(db.services || []).length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13, margin: '4px 0 0' }}>هنوز خدمتی تعریف نشده است. اولین خدمت را از فرم پایین اضافه کنید.</p>}
         {(db.services || []).map((sv: Service) => editSvcId === sv.id ? (

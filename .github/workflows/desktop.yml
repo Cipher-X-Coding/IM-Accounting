@@ -1,0 +1,37 @@
+name: Desktop Build
+
+on:
+  push:
+    branches: [arena/43c28151-im-accounting]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Zip web build (for in-app updater)
+        shell: pwsh
+        run: Compress-Archive -Path dist\* -DestinationPath taraz-web.zip
+      - name: Build Windows desktop app
+        run: npx electron-builder --win nsis portable --x64 --publish never
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Taraz Desktop v${{ github.run_number }}
+          body: |
+            نسخه دسکتاپ ویندوز تراز — Setup برای نصب، Portable بدون نصب.
+            فایل taraz-web.zip برای به‌روزرسانی خودکار داخل برنامه (تنظیمات ← به‌روزرسانی از گیت‌هاب) است.
+          files: |
+            release/*.exe
+            taraz-web.zip
