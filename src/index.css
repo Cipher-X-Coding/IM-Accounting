@@ -882,3 +882,8 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 @media(max-width:760px){
   .topbar-notitle .searchbox{flex:1 1 100%;min-width:0}
 }
+.seg-tabs{display:flex;gap:4px;background:#EDF1EE;border:1px solid var(--line2);border-radius:13px;padding:4px;margin-bottom:14px}
+.seg-tabs button{flex:1;border:0;background:transparent;padding:9px 8px;border-radius:9px;font:inherit;font-size:13.5px;font-weight:650;color:var(--muted);cursor:pointer;transition:background .18s ease,color .18s ease,box-shadow .18s ease;white-space:nowrap}
+.seg-tabs button.active{background:#fff;color:var(--ink);font-weight:800;box-shadow:0 2px 8px rgba(16,24,40,.12)}
+.seg-tabs button:active{transform:scale(.98)}
+@media(max-width:480px){.seg-tabs button{font-size:12.5px;padding:8px 4px}}

@@ -545,7 +545,6 @@ function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, on
   const catSums: Record<string, number> = {}
   pExp.forEach((e: Expense) => { catSums[e.category] = (catSums[e.category] || 0) + e.amount })
   const topCatEntry = Object.entries(catSums).sort((a, b) => b[1] - a[1])[0]
-  const typeOpts = [{ value: 'exp', label: 'هزینه‌ها', sub: faNum(db.expenses.length) + ' قلم' }, { value: 'inc', label: 'سایر درآمدها', sub: faNum(db.incomes.length) + ' قلم' }, { value: 'ledger', label: 'گردش کامل حساب', sub: faNum(ledger.length) + ' تراکنش' }]
   const cats = tab === 'inc' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
   const catBase = tab === 'inc' ? db.incomes : db.expenses
   const catOpts = [{ value: 'all', label: 'همه دسته‌ها', sub: faNum(catBase.length) + ' قلم' }, ...cats.map(c => ({ value: c, label: c, sub: faNum(catBase.filter((x: any) => x.category === c).length) + ' قلم' }))]
@@ -565,8 +564,12 @@ function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, on
   const ledIn = ledgerSorted.reduce((s: number, r: any) => s + (r.kind === 'income' ? r.amount : 0), 0)
   const ledOut = ledgerSorted.reduce((s: number, r: any) => s + (r.kind === 'expense' ? r.amount : 0), 0)
   return <div className="exp-page">
+    <div className="seg-tabs">
+      <button className={tab === 'exp' ? 'active' : ''} onClick={() => switchTab('exp')}>هزینه‌ها</button>
+      <button className={tab === 'inc' ? 'active' : ''} onClick={() => switchTab('inc')}>سایر درآمدها</button>
+      <button className={tab === 'ledger' ? 'active' : ''} onClick={() => switchTab('ledger')}>گردش کامل حساب</button>
+    </div>
     <div className="exp-filterrow">
-      <div className="exp-fsel"><Select small value={tab} onChange={switchTab} options={typeOpts} /></div>
       {tab !== 'ledger' && <div className="exp-fsel"><Select small value={cat} onChange={setCat} options={catOpts} /></div>}
       <div className="exp-fsel"><Select small value={period} onChange={setPeriod} options={periodOpts} /></div>
       {period === 'custom' && <span className="itb-range"><span>از</span><div className="itb-pick"><JalaliDatePicker value={fromDate} onChange={setFromDate} /></div><span>تا</span><div className="itb-pick"><JalaliDatePicker value={toDate} onChange={setToDate} /></div></span>}
