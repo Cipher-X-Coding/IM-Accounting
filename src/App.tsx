@@ -743,29 +743,69 @@ function ProjectsPage({ db, clientById, onNew, onEdit, onDelete }: any) {
 }
 
 /* ================= Accounts ================= */
+const ACCT_GRADS: [string, string][] = [
+  ['#0B6B4F', '#149A6B'],
+  ['#123B7A', '#1D64D8'],
+  ['#452A7A', '#6D43C4'],
+  ['#6E3B02', '#B54708'],
+  ['#0A3550', '#0E7C86'],
+  ['#31135E', '#5B3A8E'],
+]
+
 function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) {
   const [sel, setSel] = useState<string>('all')
   const total = db.accounts.reduce((s: number, a: Account) => s + accountBalance(db, a.id), 0)
   const rows = sel === 'all' ? ledger : ledger.filter((r: any) => r.accountId === sel)
+  const railRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<any>({ down: false, startX: 0, startL: 0, moved: false })
+  const [dotIdx, setDotIdx] = useState(0)
+  const onRailScroll = () => {
+    const el = railRef.current; if (!el) return
+    const c = el.getBoundingClientRect(); let best = 0, bd = Infinity
+    Array.from(el.children).forEach((ch: any, idx: number) => { const r = ch.getBoundingClientRect(); const d = Math.abs((r.left + r.right) / 2 - (c.left + c.right) / 2); if (d < bd) { bd = d; best = idx } })
+    setDotIdx(best)
+  }
+  const onPointerDown = (e: any) => {
+    if (e.pointerType !== 'mouse') return
+    const el = railRef.current; if (!el) return
+    dragRef.current = { down: true, startX: e.clientX, startL: el.scrollLeft, moved: false }
+    el.classList.add('dragging')
+    try { el.setPointerCapture(e.pointerId) } catch { /* noop */ }
+  }
+  const onPointerMove = (e: any) => {
+    const d = dragRef.current; if (!d.down) return
+    const el = railRef.current; if (!el) return
+    const dx = e.clientX - d.startX
+    if (Math.abs(dx) > 6) d.moved = true
+    el.scrollLeft = d.startL - dx
+  }
+  const onPointerUp = () => { dragRef.current.down = false; railRef.current?.classList.remove('dragging') }
+
   const iconFor = (t: Account['type']) => typeIcon(t)
   function typeIcon(t: string) { if (t === 'cash') return <IconCash />; if (t === 'card') return <IconCard />; return <IconWallet /> }
   return <>
-    <div className="toolbar"><div><b style={{ fontSize: 15 }}>موجودی کل: </b><span className="num" style={{ fontWeight: 600, fontSize: 17 }}>{money(total)}</span></div><div className="spacer" /><button className="btn btn-ghost" onClick={onTransfer}><IconSwap /> انتقال وجه</button><button className="btn btn-accent" onClick={onNew}><IconPlus /> حساب جدید</button></div>
-    <div className="cards-grid" style={{ marginBottom: 16 }}>
-      <button className="card acct-card" style={{ textAlign: 'right', borderColor: sel === 'all' ? 'var(--accent2)' : undefined }} onClick={() => setSel('all')}>
-        <span className="acct-ico" style={{ background: 'var(--ink)', color: '#fff' }}><IconWallet /></span><h4 style={{ margin: '0 0 3px' }}>همه حساب‌ها</h4><div className="num" style={{ fontWeight: 600, fontSize: 19 }}>{moneyShort(total)}</div><small style={{ color: 'var(--muted)' }}>{faNum(ledger.length)} تراکنش</small>
+    <div className="toolbar"><span className="acct-hint">کارت‌ها را بکشید تا همه حساب‌ها را ببینید</span><div className="spacer" /><button className="btn btn-ghost" onClick={onTransfer}><IconSwap /> انتقال وجه</button><button className="btn btn-accent" onClick={onNew}><IconPlus /> حساب جدید</button></div>
+    <div className="acct-rail" ref={railRef} onScroll={onRailScroll} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onClickCapture={(e: any) => { if (dragRef.current.moved) { e.preventDefault(); e.stopPropagation(); dragRef.current.moved = false } }}>
+      <button type="button" className={`acct-bank-card dark ${sel === 'all' ? 'sel' : ''}`} onClick={() => setSel('all')}>
+        <span className="acct-wm"><IconWallet /></span>
+        <span className="ab-top"><span className="ab-ico"><IconWallet /></span><span className="ab-type">مجموع موجودی</span></span>
+        <span className="ab-name">همه حساب‌ها</span>
+        <span className="ab-bal num">{moneyShort(total)}</span>
+        <span className="ab-foot"><span>{faNum(ledger.length)} تراکنش در همه حساب‌ها</span></span>
       </button>
-      {db.accounts.map((a: Account) => { const bal = accountBalance(db, a.id); const meta = TYPE_META[a.type]; return <div className={`card acct-card${a.type === 'bank' ? ' acct-bank' : ''}`} key={a.id} style={{ borderColor: sel === a.id ? 'var(--accent2)' : undefined, cursor: 'pointer' }} onClick={() => setSel(a.id)}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}><span className="acct-ico" style={{ background: meta.bg, color: meta.color }}>{iconFor(a.type)}</span>
-          <span onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: 4 }}><button className="icon-btn plain" onClick={() => onEdit(a)}><IconEdit width={15} height={15} /></button><button className="icon-btn plain" onClick={() => onDelete(a)}><IconTrash width={15} height={15} /></button></span></div>
-        <h4 style={{ margin: '0 0 2px', fontSize: 15.5 }}>{a.name} {a.last4 && <span style={{ color: 'var(--faint)', fontWeight: 400 }}>· {a.last4}</span>}</h4>
-        {a.type === 'bank' && <span className="bank-chip" aria-hidden></span>}<div className="acct-meta" style={{ color: 'var(--muted)', fontSize: 12.5 }}>{meta.label}{a.note ? ' · ' + a.note : ''}</div>
-        <div className="num acct-bal" style={{ fontWeight: 600, fontSize: 20, marginTop: 10, color: bal < 0 ? 'var(--red)' : 'var(--ink)' }}>{money(bal)}</div>
-        <small className="acct-open" style={{ color: 'var(--muted)' }}>موجودی اولیه: {moneyShort(a.openingBalance)}</small>
-        <div className="acct-open" style={{ color: 'var(--muted)', fontSize: 12, marginTop: 5 }}>{faNum(ledger.filter((r: any) => r.accountId === a.id).length)} تراکنش ثبت‌شده در این حساب</div>
-      </div> })}
+      {db.accounts.map((a: Account, i: number) => { const bal = accountBalance(db, a.id); const meta = TYPE_META[a.type]; const g = ACCT_GRADS[i % ACCT_GRADS.length]; return (
+        <div key={a.id} className={`acct-bank-card ${sel === a.id ? 'sel' : ''}`} style={{ background: `linear-gradient(135deg,${g[0]},${g[1]})` }} onClick={() => setSel(a.id)}>
+          <span className="acct-wm">{iconFor(a.type)}</span>
+          <span className="ab-top"><span className="ab-ico">{iconFor(a.type)}</span><span className="ab-type">{meta.label}</span>
+            <span className="ab-acts" onClick={e => e.stopPropagation()}><button className="ab-act" aria-label="ویرایش حساب" onClick={() => onEdit(a)}><IconEdit width={15} height={15} /></button><button className="ab-act" aria-label="حذف حساب" onClick={() => onDelete(a)}><IconTrash width={15} height={15} /></button></span></span>
+          <span className="ab-name">{a.name}{a.last4 ? <i>•••• {a.last4}</i> : null}</span>
+          {a.type === 'bank' && <span className="bank-chip" aria-hidden />}
+          <span className="ab-bal num" style={bal < 0 ? { color: '#FFD9D3' } : undefined}>{moneyShort(bal)}</span>
+          <span className="ab-foot"><span>موجودی اولیه: {moneyShort(a.openingBalance)}</span><span>{faNum(ledger.filter((r: any) => r.accountId === a.id).length)} تراکنش</span></span>
+        </div>) })}
     </div>
-    <div className="card card-pad"><div className="card-head"><div><h3>{sel === 'all' ? 'گردش همه حساب‌ها' : db.accounts.find((a: Account) => a.id === sel)?.name}</h3><p>آخرین تراکنش‌ها — برای فیلتر، روی کارت حساب کلیک کنید</p></div></div>
+    <div className="acct-dots">{Array.from({ length: db.accounts.length + 1 }).map((_, i: number) => <span key={i} className={`acct-dot ${dotIdx === i ? 'on' : ''}`} />)}</div>
+    <div className="card card-pad"><div className="card-head"><div><h3>{sel === 'all' ? 'گردش همه حساب‌ها' : db.accounts.find((a: Account) => a.id === sel)?.name}</h3><p>برای فیلتر گردش، روی کارت یک حساب بزنید</p></div></div>
       {rows.length === 0 ? <Empty title="تراکنشی نیست" desc="در این حساب هنوز دریافت یا پرداختی ثبت نشده است." /> : rows.slice(0, 25).map((r: any) => <div className="list-row" key={r.id}><span className="dot" style={{ background: r.kind === 'income' && r.amount ? 'var(--green)' : r.amount ? 'var(--red)' : '#98A2B3' }} /><div className="grow"><div className="t">{r.title}</div><div className="s">{r.sub}</div></div><span className="num" style={{ color: 'var(--muted)', fontSize: 13 }}>{formatJalali(r.date, false)}</span><b className="num">{r.amount === 0 ? 'انتقال داخلی' : (r.kind === 'income' ? '+ ' : '− ') + moneyShort(r.amount)}</b></div>)}
     </div>
   </>

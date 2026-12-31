@@ -1098,3 +1098,33 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .more-ch{color:rgba(255,255,255,.4);display:flex}
 .more-ch svg{width:16px;height:16px;transform:rotate(90deg)}
 @media(min-width:761px){.more-sheet,.more-backdrop{display:none}}
+
+/* ——— Accounts: swipeable bank-card rail ——— */
+.acct-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 12px;scrollbar-width:none;cursor:grab;-webkit-mask-image:linear-gradient(to left,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to left,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.acct-rail::-webkit-scrollbar{display:none}
+.acct-rail.dragging{cursor:grabbing;scroll-snap-type:none;user-select:none;-webkit-user-select:none}
+.acct-bank-card{position:relative;flex:0 0 auto;width:308px;max-width:82vw;aspect-ratio:1.62;scroll-snap-align:start;border-radius:22px;padding:18px 20px;color:#fff;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 36px -16px rgba(12,24,18,.45);transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s;font:inherit;text-align:right}
+.acct-bank-card::before{content:'';position:absolute;inset:0;background:radial-gradient(420px 200px at 85% -10%,rgba(255,255,255,.22),transparent 60%),radial-gradient(300px 180px at 0% 115%,rgba(0,0,0,.18),transparent 60%);pointer-events:none}
+.acct-bank-card.sel{transform:translateY(-3px) scale(1.015);box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--accent2),0 22px 40px -16px rgba(12,24,18,.5)}
+.acct-bank-card.dark{background:linear-gradient(135deg,#0E1713,#26332C)}
+.acct-wm{position:absolute;inset-inline-end:-18px;bottom:-22px;opacity:.14;color:#fff;pointer-events:none}
+.acct-wm svg{width:118px;height:118px}
+.ab-top{position:relative;display:flex;align-items:center;gap:9px}
+.ab-ico{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25)}
+.ab-ico svg{width:18px;height:18px}
+.ab-type{font-size:12px;color:rgba(255,255,255,.78);font-weight:600}
+.ab-acts{margin-inline-start:auto;display:flex;gap:5px}
+.ab-act{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+.ab-act:active{transform:scale(.92)}
+.ab-name{position:relative;font-size:17.5px;font-weight:750;margin-top:14px;display:flex;align-items:baseline;gap:9px}
+.ab-name i{font-style:normal;font-size:12.5px;color:rgba(255,255,255,.65);font-weight:500;letter-spacing:.08em}
+.bank-chip{position:relative;display:block;width:36px;height:26px;border-radius:7px;margin-top:12px;background:linear-gradient(135deg,#F6D365,#D9A62E);box-shadow:inset 0 0 0 1px rgba(120,85,10,.45),inset 0 1px 0 rgba(255,255,255,.6)}
+.ab-bal{position:relative;font-size:24px;font-weight:800;letter-spacing:-.01em;margin-top:auto}
+.bank-chip + .ab-bal{margin-top:10px}
+.ab-foot{position:relative;display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:rgba(255,255,255,.74);margin-top:5px}
+.acct-dots{display:flex;justify-content:center;gap:6px;margin:2px 0 14px}
+.acct-dot{width:7px;height:7px;border-radius:99px;background:#D3D9D4;transition:all .3s cubic-bezier(.22,1,.36,1)}
+.acct-dot.on{width:22px;height:7px;background:var(--accent2)}
+.acct-hint{font-size:12.5px;color:var(--muted)}
+@media(max-width:640px){.acct-bank-card{width:81vw}.ab-bal{font-size:21px}}
+@media(max-width:420px){.acct-hint{display:none}}
