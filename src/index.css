@@ -843,3 +843,4 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .inv-sum b{font-size:12.5px}
   .inv-sum .stat{padding:11px 12px}
 }
+.topbar-notitle .searchbox{margin-inline-start:0;flex:1 1 280px}

@@ -171,8 +171,8 @@ export default function App() {
       </aside>
 
       <main className="main">
-        <div className="topbar">
-          <div><h2>{VIEW_TITLES[view].t}</h2><div className="sub">{VIEW_TITLES[view].s} · <span>{formatJalali(todayISO())}</span></div></div>
+        <div className={`topbar${view === 'invoices' ? ' topbar-notitle' : ''}`}>
+          {view !== 'invoices' && <div><h2>{VIEW_TITLES[view].t}</h2><div className="sub">{VIEW_TITLES[view].s} · <span>{formatJalali(todayISO())}</span></div></div>}
           <div className="searchbox">
             <IconSearch /><input placeholder="جستجو: مشتری، شماره فاکتور، پروژه…" value={query} onChange={e => setQuery(e.target.value)} onFocus={() => setSearchFocus(true)} onBlur={() => setTimeout(() => setSearchFocus(false), 180)} />
             {searchFocus && searchResults.length > 0 && <div className="search-results">{searchResults.map((r, i) => <button key={i} onClick={() => { r.go(); setQuery('') }}><Badge tone="gray">{r.kind}</Badge><span><span className="row-main" style={{ display: 'block', fontSize: 13.5 }}>{r.title}</span><small>{r.sub}</small></span></button>)}</div>}
@@ -448,12 +448,6 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
   const periodOpts = periods.map(per => ({ value: per.id, label: per.label, sub: per.id === 'custom' ? (fromDate || toDate ? faNum(periodCount('custom')) + ' فاکتور' : 'انتخاب بازه از و تا') : faNum(periodCount(per.id)) + ' فاکتور' }))
   const exportCSV = () => downloadCSV('invoices.csv', [['شماره', 'مشتری', 'عنوان', 'تاریخ صدور', 'مبلغ کل (تومان)', 'پرداخت‌شده', 'باقیمانده', 'وضعیت'], ...list.map((i: Invoice) => [i.number, clientById[i.clientId]?.company || clientById[i.clientId]?.name || '', i.title, formatJalali(i.issueDate), String(invoiceTotal(i)), String(invoicePaid(i)), String(invoiceRemaining(i)), STATUS_META[effectiveStatus(i)].label])])
   return <div className="inv-page">
-    <div className="card inv-sum">
-      <div className="stat"><small>مجموع فاکتورهای صادرشده</small><b className="num">{moneyShort(sumIssued)}</b></div>
-      <div className="stat"><small>وصول‌شده{sumIssued > 0 ? ` · ${faNum(Math.round(sumPaidAll / sumIssued * 100))}٪` : ''}</small><b className="num">{moneyShort(sumPaidAll)}</b></div>
-      <div className="stat"><small>مانده قابل دریافت</small><b className="num">{moneyShort(sumRem)}</b></div>
-      <div className={`stat ${ovCount ? 'danger' : ''}`}><small>سررسید گذشته · {ovCount ? `${faNum(ovCount)} فاکتور` : 'ندارد'}</small><b className="num">{ovCount ? moneyShort(sumOv) : '—'}</b></div>
-    </div>
     <div className="toolbar">
       <div className="inv-fsel"><Select small value={tab} onChange={setTab} options={statusOpts} /></div>
       <div className="inv-fsel"><Select small value={period} onChange={setPeriod} options={periodOpts} /></div>
@@ -463,6 +457,12 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
       <div className="inv-sort" style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={[{ value: 'new', label: 'جدیدترین صدور' }, { value: 'amount', label: 'بیشترین مبلغ' }, { value: 'due', label: 'نزدیک‌ترین سررسید' }]} /></div>
       <button className="btn btn-ghost" onClick={exportCSV}><IconDownload /> خروجی Excel</button>
       <button className="btn btn-accent" onClick={onNew}><IconPlus /> فاکتور جدید</button>
+    </div>
+    <div className="card inv-sum">
+      <div className="stat"><small>مجموع فاکتورهای صادرشده</small><b className="num">{moneyShort(sumIssued)}</b></div>
+      <div className="stat"><small>وصول‌شده{sumIssued > 0 ? ` · ${faNum(Math.round(sumPaidAll / sumIssued * 100))}٪` : ''}</small><b className="num">{moneyShort(sumPaidAll)}</b></div>
+      <div className="stat"><small>مانده قابل دریافت</small><b className="num">{moneyShort(sumRem)}</b></div>
+      <div className={`stat ${ovCount ? 'danger' : ''}`}><small>سررسید گذشته · {ovCount ? `${faNum(ovCount)} فاکتور` : 'ندارد'}</small><b className="num">{ovCount ? moneyShort(sumOv) : '—'}</b></div>
     </div>
     <div className="card">
       {list.length === 0 ? <Empty title="فاکتوری پیدا نشد" desc="با فیلتر دیگری امتحان کنید یا اولین فاکتور را صادر کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> صدور فاکتور</button>} /> : <>
