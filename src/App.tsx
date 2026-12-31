@@ -24,10 +24,10 @@ const STATUS_META: Record<Invoice['status'], { label: string; tone: 'gray' | 'gr
   cancelled: { label: 'ابطال‌شده', tone: 'gray' },
 }
 const TYPE_META: Record<Account['type'], { label: string; bg: string; color: string }> = {
-  bank: { label: 'حساب بانکی', bg: '#EFF8FF', color: '#175CD3' },
-  card: { label: 'کارت / کارتخوان', bg: '#F4F3FF', color: '#6941C6' },
-  cash: { label: 'صندوق نقد', bg: '#ECFDF3', color: '#067647' },
-  wallet: { label: 'کیف پول', bg: '#FFFAEB', color: '#B54708' },
+  bank: { label: 'حساب بانکی', bg: 'var(--blue-bg)', color: 'var(--blue)' },
+  card: { label: 'کارت / کارتخوان', bg: 'var(--violet-bg)', color: 'var(--violet)' },
+  cash: { label: 'صندوق نقد', bg: 'var(--green-bg)', color: 'var(--green)' },
+  wallet: { label: 'کیف پول', bg: 'var(--amber-bg)', color: 'var(--amber)' },
 }
 const CAT_COLORS = ['#0E7C66', '#2E90FA', '#7A5AF8', '#F79009', '#F04438', '#12B76A', '#06AED4', '#EE46BC', '#98A2B3', '#B54708', '#175CD3']
 const catColor = (c: string) => CAT_COLORS[Math.abs([...c].reduce((a, x) => a + x.charCodeAt(0), 0)) % CAT_COLORS.length]
@@ -169,11 +169,11 @@ export default function App() {
   }, [])
   const [fabMenu, setFabMenu] = useState(false)
   const fabActions = [
-    { label: 'فاکتور جدید', icon: <IconInvoice width={17} height={17} />, bg: '#E7F5EE', fg: '#0E7C66', fn: () => setInvModal({ mode: 'new' }) },
-    { label: 'هزینه جدید', icon: <IconExpense width={17} height={17} />, bg: '#FDECEA', fg: '#D92D20', fn: () => setExpModal({ mode: 'new' }) },
-    { label: 'درآمد جدید', icon: <IconCash width={17} height={17} />, bg: '#ECFDF3', fg: '#067647', fn: () => setIncModal({ mode: 'new' }) },
-    { label: 'مشتری جدید', icon: <IconUsers width={17} height={17} />, bg: '#F4F3FF', fg: '#6941C6', fn: () => setClientModal({ mode: 'new' }) },
-    { label: 'انتقال وجه', icon: <IconSwap width={17} height={17} />, bg: '#EFF8FF', fg: '#175CD3', fn: () => setTransferOpen(true) },
+    { label: 'فاکتور جدید', icon: <IconInvoice width={17} height={17} />, bg: 'var(--green-bg)', fg: 'var(--accent2)', fn: () => setInvModal({ mode: 'new' }) },
+    { label: 'هزینه جدید', icon: <IconExpense width={17} height={17} />, bg: 'var(--red-bg)', fg: 'var(--red)', fn: () => setExpModal({ mode: 'new' }) },
+    { label: 'درآمد جدید', icon: <IconCash width={17} height={17} />, bg: 'var(--green-bg)', fg: 'var(--green)', fn: () => setIncModal({ mode: 'new' }) },
+    { label: 'مشتری جدید', icon: <IconUsers width={17} height={17} />, bg: 'var(--violet-bg)', fg: 'var(--violet)', fn: () => setClientModal({ mode: 'new' }) },
+    { label: 'انتقال وجه', icon: <IconSwap width={17} height={17} />, bg: 'var(--blue-bg)', fg: 'var(--blue)', fn: () => setTransferOpen(true) },
   ]
   const [payInvId, setPayInvId] = useState<string | null>(null)
   const [expModal, setExpModal] = useState<{ mode: 'new' | 'edit'; exp?: Expense } | null>(null)
@@ -535,7 +535,7 @@ function Dashboard(props: any) {
         <div className="stat-mini cf-summary">
           <div><small><span className="dot" style={{ background: '#0E7C66' }} /> مجموع دریافت {faNum(cfRange)} ماه</small><b>{moneyShort(cfSeries.reduce((a: number, s: any) => a + s.income, 0))}</b></div>
           <div><small><span className="dot" style={{ background: '#F04438' }} /> مجموع پرداخت {faNum(cfRange)} ماه</small><b>{moneyShort(cfSeries.reduce((a: number, s: any) => a + s.expense, 0))}</b></div>
-          <div><small><span className="dot" style={{ background: '#111827' }} /> سود تجمعی {faNum(cfRange)} ماه</small><b style={{ color: cfSeries.reduce((a: number, s: any) => a + s.profit, 0) >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(cfSeries.reduce((a: number, s: any) => a + s.profit, 0))}</b></div>
+          <div><small><span className="dot" style={{ background: 'var(--ink)' }} /> سود تجمعی {faNum(cfRange)} ماه</small><b style={{ color: cfSeries.reduce((a: number, s: any) => a + s.profit, 0) >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(cfSeries.reduce((a: number, s: any) => a + s.profit, 0))}</b></div>
         </div>
         <div className="cf-insight">
           <span>بهترین دریافت: <b>{cfSeries.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null)?.label}</b>{cfSeries.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null) ? ` · ${moneyShort(cfSeries.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null).income)}` : ''}</span>
@@ -1205,10 +1205,10 @@ function ReportsPage({ db, clientById, series, toast }: any) {
   const maxClientInv = Math.max(1, ...byClient.map(x => x.invoiced))
   const aging = useMemo(() => {
     const buckets = [
-      { id: 'w1', label: 'تا ۷ روز', hint: 'کمتر از یک هفته دیرکرد', min: 0, max: 7, color: '#DC6803', bg: '#FFFAEB' },
-      { id: 'm30', label: '۸ تا ۳۰ روز', hint: 'بین یک هفته تا یک ماه', min: 8, max: 30, color: '#B54708', bg: '#FFF4E5' },
-      { id: 'm90', label: '۳۱ تا ۹۰ روز', hint: 'بین یک تا سه ماه', min: 31, max: 90, color: '#D92D20', bg: '#FEF3F2' },
-      { id: 'over', label: 'بیش از ۹۰ روز', hint: 'دیرکرد طولانی', min: 91, max: Infinity, color: '#7A271A', bg: '#FDECEA' },
+      { id: 'w1', label: 'تا ۷ روز', hint: 'کمتر از یک هفته دیرکرد', min: 0, max: 7, color: 'var(--amber)', bg: 'var(--amber-bg)' },
+      { id: 'm30', label: '۸ تا ۳۰ روز', hint: 'بین یک هفته تا یک ماه', min: 8, max: 30, color: 'var(--amber)', bg: 'var(--amber-bg)' },
+      { id: 'm90', label: '۳۱ تا ۹۰ روز', hint: 'بین یک تا سه ماه', min: 31, max: 90, color: 'var(--red)', bg: 'var(--red-bg)' },
+      { id: 'over', label: 'بیش از ۹۰ روز', hint: 'دیرکرد طولانی', min: 91, max: Infinity, color: 'var(--red)', bg: 'var(--red-bg)' },
     ]
     const t = todayISO()
     return buckets.map(b => {
@@ -1681,7 +1681,7 @@ function InvoiceView({ db, inv, client, project, onClose, onPay, onEdit, onDelet
         {rem > 0 && <div className="r" style={{ fontWeight: 800, color: 'var(--red)' }}><span>مانده</span><span className="num">{money(rem)}</span></div>}
       </div></div>
       {inv.payments.length > 0 && <div style={{ marginTop: 18 }}><h4 style={{ margin: '0 0 8px', fontSize: 14 }}>سوابق پرداخت</h4>{inv.payments.map((p: any) => { const a = db.accounts.find((x: Account) => x.id === p.accountId); return <div className="pl-row" key={p.id}><span>{formatJalali(p.date)} · {p.method} {a ? '· ' + a.name : ''}</span><b className="num" style={{ color: isExp ? 'var(--red)' : 'var(--green)' }}>{isExp ? '−' : '+'} {money(p.amount)}</b></div> })}</div>}
-      {(inv.notes || s.sheba) && <div style={{ marginTop: 18, background: '#F8FAF9', border: '1px solid var(--line2)', borderRadius: 12, padding: '12px 16px', fontSize: 13.5 }}>
+      {(inv.notes || s.sheba) && <div style={{ marginTop: 18, background: 'var(--card2)', border: '1px solid var(--line2)', borderRadius: 12, padding: '12px 16px', fontSize: 13.5 }}>
         {inv.notes && <div>{inv.notes}</div>}
         {!isExp && <div style={{ color: 'var(--muted)' }}>اطلاعات پرداخت: شبا <b className="num" dir="ltr">{s.sheba}</b> · کارت <b className="num">{s.cardNumber}</b> · {s.businessName}</div>}
       </div>}
