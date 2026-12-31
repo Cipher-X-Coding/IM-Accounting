@@ -462,15 +462,15 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
             </button>
           })}
         </div>
-        <div className="tbl-foot">
-          <span>نمایش <b className="num">{faNum(list.length)}</b> فاکتور</span>
-          <span className="spacer" />
-          <span>جمع صادرشده: <b className="num">{moneyShort(footTotal)}</b></span>
-          <span>وصول‌شده: <b className="num" style={{ color: 'var(--green)' }}>{moneyShort(footPaid)}</b></span>
-          <span>مانده: <b className="num" style={{ color: footRem > 0 ? 'var(--red)' : 'var(--ink)' }}>{moneyShort(footRem)}</b></span>
-        </div>
       </>}
     </div>
+    {list.length > 0 && <div className="inv-footbar">
+      <span>نمایش <b className="num">{faNum(list.length)}</b> فاکتور</span>
+      <span className="spacer" />
+      <span>جمع صادرشده: <b className="num">{moneyShort(footTotal)}</b></span>
+      <span>وصول‌شده: <b className="num" style={{ color: 'var(--green)' }}>{moneyShort(footPaid)}</b></span>
+      <span>مانده: <b className="num" style={{ color: footRem > 0 ? 'var(--red)' : 'var(--ink)' }}>{moneyShort(footRem)}</b></span>
+    </div>}
   </div>
 }
 
