@@ -272,18 +272,18 @@ function Dashboard(props: any) {
   let acc = 0; const R = 52, C = 2 * Math.PI * R
   const segs = cats.map(([name, amt]: any) => { const frac = amt / catTotal; const o = acc; acc += frac; return { name, amt, frac, offset: o } })
   return <>
-    <div className="quick">
-      <button onClick={onNewInvoice}><span className="q-ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconInvoice /></span><b>صدور فاکتور</b><small>فاکتور مرحله‌ای با مالیات و تخفیف، آماده ارسال به مشتری</small></button>
-      <button onClick={onNewExpense}><span className="q-ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconExpense /></span><b>ثبت هزینه</b><small>هزینه روزانه دفتر و پروژه‌ها با دسته‌بندی و حساب پرداخت</small></button>
-      <button onClick={onNewClient}><span className="q-ico" style={{ background: 'var(--blue-bg)', color: 'var(--blue)' }}><IconUsers /></span><b>افزودن مشتری</b><small>پرونده مشتری بسازید تا فاکتور و پروژه به او وصل شود</small></button>
-      <button onClick={onTransfer}><span className="q-ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconSwap /></span><b>انتقال بین حساب‌ها</b><small>جابه‌جایی پول بین بانک، کارتخوان و صندوق نقد</small></button>
+    <div className="quick-bar">
+      <button className="qbtn" onClick={onNewInvoice}><span className="q-ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconInvoice width={14} height={14} /></span> صدور فاکتور</button>
+      <button className="qbtn" onClick={onNewExpense}><span className="q-ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconExpense width={14} height={14} /></span> ثبت هزینه</button>
+      <button className="qbtn" onClick={onNewClient}><span className="q-ico" style={{ background: 'var(--blue-bg)', color: 'var(--blue)' }}><IconUsers width={14} height={14} /></span> افزودن مشتری</button>
+      <button className="qbtn" onClick={onTransfer}><span className="q-ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconSwap width={14} height={14} /></span> انتقال وجه</button>
     </div>
 
-    <div className="kpi-strip">
-      <div className="card kpi-mini"><span className="ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconArrowDown width={16} height={16} /></span><div className="kpi-mini-main"><div className="label">درآمد این ماه</div><div className="val"><CountUp value={curIncome} format={moneyShort} /></div></div><span className="kpi-mini-delta"><Delta cur={curIncome} prev={prevIncome} /></span></div>
-      <div className="card kpi-mini"><span className="ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconArrowUp width={16} height={16} /></span><div className="kpi-mini-main"><div className="label">هزینه این ماه</div><div className="val"><CountUp value={curExpense} format={moneyShort} /></div></div><span className="kpi-mini-delta"><Delta cur={curExpense} prev={prevExpense} invert /></span></div>
-      <div className="card kpi-mini"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart width={16} height={16} /></span><div className="kpi-mini-main"><div className="label">سود خالص این ماه</div><div className="val" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profit} format={moneyShort} /></div></div><span className="kpi-mini-delta"><Delta cur={profit} prev={prevIncome - prevExpense} /></span></div>
-      <div className="card kpi-mini"><span className="ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconClock width={16} height={16} /></span><div className="kpi-mini-main"><div className="label">قابل دریافت</div><div className="val"><CountUp value={outstanding} format={moneyShort} /></div></div><span className="kpi-mini-delta">{overdueCount > 0 ? <Badge tone="red">{faNum(overdueCount)} سررسید گذشته</Badge> : <span style={{ color: 'var(--muted)', fontSize: 11.5 }}>بدون سررسید گذشته ✓</span>}</span></div>
+    <div className="kpis">
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconArrowDown /></span> درآمد این ماه</div><div className="val"><CountUp value={curIncome} format={moneyShort} /></div><div className="foot"><Delta cur={curIncome} prev={prevIncome} /> نسبت به ماه قبل</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconArrowUp /></span> هزینه این ماه</div><div className="val"><CountUp value={curExpense} format={moneyShort} /></div><div className="foot"><Delta cur={curExpense} prev={prevExpense} invert /> نسبت به ماه قبل</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart /></span> سود خالص این ماه</div><div className="val" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profit} format={moneyShort} /></div><div className="foot">حاشیه سود <b>{curIncome ? faNum(margin) + '٪' : '—'}</b> · <Delta cur={profit} prev={prevIncome - prevExpense} /> ماه قبل</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconClock /></span> قابل دریافت</div><div className="val"><CountUp value={outstanding} format={moneyShort} /></div><div className="foot">{overdueCount > 0 ? <><Badge tone="red">{faNum(overdueCount)} فاکتور سررسید گذشته</Badge></> : 'بدون بدهی سررسید گذشته ✓'}</div></div>
     </div>
 
     <section className="card hero-fin">

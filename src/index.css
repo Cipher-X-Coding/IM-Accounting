@@ -405,3 +405,15 @@ td .row-sub{overflow-wrap:anywhere}
   .hero-ring{border-top:1px solid var(--line2)}
   .hero-fin{padding:18px 16px 14px}
 }
+
+/* ===== نوار اکشن سریع جمع‌وجور (بالای داشبورد) ===== */
+.quick-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.qbtn{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line2);border-radius:11px;padding:7px 14px 7px 10px;font-size:13px;font-weight:650;color:var(--ink2);box-shadow:var(--shadow);transition:transform .16s ease,border-color .16s ease,color .16s ease;animation:fadeUp .45s cubic-bezier(.22,.8,.32,1) both}
+.qbtn:nth-child(2){animation-delay:.04s}.qbtn:nth-child(3){animation-delay:.08s}.qbtn:nth-child(4){animation-delay:.12s}
+.qbtn:hover{transform:translateY(-1px);border-color:#BFE3D3;color:var(--ink)}
+.qbtn:active{transform:scale(.96)}
+.qbtn .q-ico{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.qbtn .q-ico svg{width:14px;height:14px}
+@media(max-width:760px){
+  .qbtn{flex:1 1 calc(50% - 8px);justify-content:center;padding:8px 10px}
+}
