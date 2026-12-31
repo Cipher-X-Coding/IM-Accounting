@@ -95,6 +95,9 @@ export default function App() {
   // modals
   const [invModal, setInvModal] = useState<{ mode: 'new' | 'edit'; inv?: Invoice } | null>(null)
   const exportRef = useRef<(() => void) | null>(null)
+  const pageActionsRef = useRef<any>(null)
+  const [pageActionLabel, setPageActionLabel] = useState('')
+  const registerPageActions = (a: any) => { pageActionsRef.current = a; setPageActionLabel(prev => (prev === (a?.label || '') ? prev : (a?.label || ''))) }
   const [viewInvId, setViewInvId] = useState<string | null>(null)
   const [payInvId, setPayInvId] = useState<string | null>(null)
   const [expModal, setExpModal] = useState<{ mode: 'new' | 'edit'; exp?: Expense } | null>(null)
@@ -141,6 +144,8 @@ export default function App() {
     db.clients.filter(c => (c.name + c.company + c.phone).includes(q)).slice(0, 3).forEach(c => out.push({ kind: 'مشتری', title: c.company || c.name, sub: c.name, go: () => { setClientDetailId(c.id); setView('clients') } }))
     db.invoices.filter(i => (i.number + i.title).includes(q)).slice(0, 3).forEach(i => out.push({ kind: 'فاکتور', title: i.number, sub: i.title, go: () => setViewInvId(i.id) }))
     db.projects.filter(p => p.name.includes(q)).slice(0, 3).forEach(p => out.push({ kind: 'پروژه', title: p.name, sub: clientById[p.clientId]?.company || '', go: () => setView('projects') }))
+    db.expenses.filter(e => e.title.includes(q)).slice(0, 3).forEach(e => out.push({ kind: 'هزینه', title: e.title, sub: e.category + ' · ' + moneyShort(e.amount), go: () => setExpModal({ mode: 'edit', exp: e }) }))
+    db.incomes.filter(i => i.title.includes(q)).slice(0, 3).forEach(i => out.push({ kind: 'درآمد', title: i.title, sub: i.category + ' · ' + moneyShort(i.amount), go: () => setIncModal({ mode: 'edit', inc: i }) }))
     return out
   }, [query, db, clientById])
 
@@ -172,14 +177,17 @@ export default function App() {
       </aside>
 
       <main className="main">
-        <div className={`topbar${view === 'invoices' ? ' topbar-notitle' : ''}`}>
-          {view !== 'invoices' && <div><h2>{VIEW_TITLES[view].t}</h2><div className="sub">{VIEW_TITLES[view].s} · <span>{formatJalali(todayISO())}</span></div></div>}
+        <div className={`topbar${(view === 'invoices' || view === 'expenses') ? ' topbar-notitle' : ''}`}>
+          {view !== 'invoices' && view !== 'expenses' && <div><h2>{VIEW_TITLES[view].t}</h2><div className="sub">{VIEW_TITLES[view].s} · <span>{formatJalali(todayISO())}</span></div></div>}
           <div className="searchbox">
             <IconSearch /><input placeholder="جستجو: مشتری، شماره فاکتور، پروژه…" value={query} onChange={e => setQuery(e.target.value)} onFocus={() => setSearchFocus(true)} onBlur={() => setTimeout(() => setSearchFocus(false), 180)} />
             {searchFocus && searchResults.length > 0 && <div className="search-results">{searchResults.map((r, i) => <button key={i} onClick={() => { r.go(); setQuery('') }}><Badge tone="gray">{r.kind}</Badge><span><span className="row-main" style={{ display: 'block', fontSize: 13.5 }}>{r.title}</span><small>{r.sub}</small></span></button>)}</div>}
           </div>
           {view === 'invoices' && <button className="btn btn-ghost" onClick={() => exportRef.current?.()}><IconDownload /> خروجی Excel</button>}
-          <button className="btn btn-accent" onClick={() => setInvModal({ mode: 'new' })}><IconPlus /> فاکتور جدید</button>
+          {view === 'expenses' && <button className="btn btn-ghost" onClick={() => pageActionsRef.current?.onExport?.()}><IconDownload /> خروجی Excel</button>}
+          {view === 'expenses'
+            ? (pageActionLabel ? <button className="btn btn-accent" onClick={() => pageActionsRef.current?.onPrimary?.()}><IconPlus /> {pageActionLabel}</button> : null)
+            : <button className="btn btn-accent" onClick={() => setInvModal({ mode: 'new' })}><IconPlus /> فاکتور جدید</button>}
         </div>
 
         {view === 'dashboard' && <Dashboard db={db} series={series} curIncome={curIncome} prevIncome={prevIncome} curExpense={curExpense} prevExpense={prevExpense} outstanding={outstanding} overdueAmt={overdueAmt} overdueCount={overdueCount} ledger={ledger} clientById={clientById}
@@ -193,7 +201,7 @@ export default function App() {
         {view === 'expenses' && <ExpensesPage db={db} clientById={clientById} projById={projById} ledger={ledger} acctById={acctById}
           onNewExp={() => setExpModal({ mode: 'new' })} onEditExp={e => setExpModal({ mode: 'edit', exp: e })} onNewInc={() => setIncModal({ mode: 'new' })} onEditInc={i => setIncModal({ mode: 'edit', inc: i })}
           onDeleteExp={e => askConfirm('حذف هزینه', `«${e.title}» به مبلغ ${money(e.amount)} حذف شود؟`, () => { setDb(d => ({ ...d, expenses: d.expenses.filter(x => x.id !== e.id) })); toast('هزینه حذف شد') })}
-          onDeleteInc={i => askConfirm('حذف درآمد', `«${i.title}» حذف شود؟`, () => { setDb(d => ({ ...d, incomes: d.incomes.filter(x => x.id !== i.id) })); toast('درآمد حذف شد') })} />}
+          onDeleteInc={i => askConfirm('حذف درآمد', `«${i.title}» حذف شود؟`, () => { setDb(d => ({ ...d, incomes: d.incomes.filter(x => x.id !== i.id) })); toast('درآمد حذف شد') })} registerPageActions={registerPageActions} />}
 
         {view === 'clients' && <ClientsPage db={db} onNew={() => setClientModal({ mode: 'new' })} onEdit={c => setClientModal({ mode: 'edit', client: c })} onDetail={setClientDetailId}
           onNewInvoice={c => setInvModal({ mode: 'new' })} toast={toast} />}
@@ -225,8 +233,8 @@ export default function App() {
 
       {payInvId && (() => { const inv = db.invoices.find(i => i.id === payInvId); return inv ? <PaymentModal db={db} inv={inv} onClose={() => setPayInvId(null)} onSave={p => { setDb(d => ({ ...d, invoices: d.invoices.map(x => x.id === inv.id ? { ...x, payments: [...x.payments, p], status: invoiceRemaining({ ...x, payments: [...x.payments, p] }) <= 0 ? 'paid' : 'partial' as Invoice['status'] } : x) })); setPayInvId(null); toast('پرداخت ثبت شد') }} /> : null })()}
 
-      {expModal && <ExpenseFormModal key={expModal.exp?.id || 'new'} db={db} exp={expModal.exp} onClose={() => setExpModal(null)} onSave={e => { setDb(d => expModal.mode === 'new' ? { ...d, expenses: [e, ...d.expenses] } : { ...d, expenses: d.expenses.map(x => x.id === e.id ? e : x) }); setExpModal(null); toast('هزینه ذخیره شد') }} />}
-      {incModal && <IncomeFormModal key={incModal.inc?.id || 'new'} db={db} inc={incModal.inc} onClose={() => setIncModal(null)} onSave={i => { setDb(d => incModal.mode === 'new' ? { ...d, incomes: [i, ...d.incomes] } : { ...d, incomes: d.incomes.map(x => x.id === i.id ? i : x) }); setIncModal(null); toast('درآمد ذخیره شد') }} />}
+      {expModal && <ExpenseFormModal key={expModal.exp?.id || 'new'} db={db} exp={expModal.exp} onClose={() => setExpModal(null)} onSave={e => { setDb(d => expModal.mode === 'new' ? { ...d, expenses: [e, ...d.expenses] } : { ...d, expenses: d.expenses.map(x => x.id === e.id ? e : x) }); setExpModal(null); toast('هزینه ذخیره شد') }} onDelete={() => askConfirm('حذف هزینه', `«${expModal.exp?.title}» به مبلغ ${money(expModal.exp?.amount || 0)} حذف شود؟`, () => { setDb(d => ({ ...d, expenses: d.expenses.filter(x => x.id !== expModal.exp?.id) })); setExpModal(null); toast('هزینه حذف شد') })} />}
+      {incModal && <IncomeFormModal key={incModal.inc?.id || 'new'} db={db} inc={incModal.inc} onClose={() => setIncModal(null)} onSave={i => { setDb(d => incModal.mode === 'new' ? { ...d, incomes: [i, ...d.incomes] } : { ...d, incomes: d.incomes.map(x => x.id === i.id ? i : x) }); setIncModal(null); toast('درآمد ذخیره شد') }} onDelete={() => askConfirm('حذف درآمد', `«${incModal.inc?.title}» حذف شود؟`, () => { setDb(d => ({ ...d, incomes: d.incomes.filter(x => x.id !== incModal.inc?.id) })); setIncModal(null); toast('درآمد حذف شد') })} />}
       {clientModal && <ClientFormModal key={clientModal.client?.id || 'new'} client={clientModal.client} onClose={() => setClientModal(null)} onSave={c => { setDb(d => clientModal.mode === 'new' ? { ...d, clients: [c, ...d.clients] } : { ...d, clients: d.clients.map(x => x.id === c.id ? c : x) }); setClientModal(null); toast('مشتری ذخیره شد') }} />}
       {projModal && <ProjectFormModal key={projModal.proj?.id || 'new'} db={db} proj={projModal.proj} onClose={() => setProjModal(null)} onSave={p => { setDb(d => projModal.mode === 'new' ? { ...d, projects: [p, ...d.projects] } : { ...d, projects: d.projects.map(x => x.id === p.id ? p : x) }); setProjModal(null); toast('پروژه ذخیره شد') }} />}
       {acctModal && <AccountFormModal key={acctModal.acct?.id || 'new'} acct={acctModal.acct} onClose={() => setAcctModal(null)} onSave={a => { setDb(d => acctModal.mode === 'new' ? { ...d, accounts: [...d.accounts, a] } : { ...d, accounts: d.accounts.map(x => x.id === a.id ? a : x) }); setAcctModal(null); toast('حساب ذخیره شد') }} />}
@@ -502,48 +510,133 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
 }
 
 /* ================= Expenses / Incomes / Ledger ================= */
-function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, onEditExp, onNewInc, onEditInc, onDeleteExp, onDeleteInc }: any) {
-  const [tab, setTab] = useState<'exp' | 'inc' | 'ledger'>('exp'); const [q, setQ] = useState(''); const [cat, setCat] = useState('all')
-  const exps = db.expenses.filter((e: Expense) => (cat === 'all' || e.category === cat) && (!q || e.title.includes(q))).sort((a: Expense, b: Expense) => b.date.localeCompare(a.date))
-  const incs = db.incomes.slice().sort((a: OtherIncome, b: OtherIncome) => b.date.localeCompare(a.date))
-  const thisMonthExp = db.expenses.filter((e: Expense) => e.date.slice(0, 7) >= '' ).reduce((s: number, e: Expense) => s + (formatJalaliKey2(e.date) === currentMonthKey() ? e.amount : 0), 0)
-  function formatJalaliKey2(iso: string) { const { jy, jm } = gregorianToJalali(parseISODate(iso)); return `${jy}-${jm}` }
-  return <>
-    <div className="toolbar">
-      <div className="tabs"><button className={`tab ${tab === 'exp' ? 'active' : ''}`} onClick={() => setTab('exp')}>هزینه‌ها</button><button className={`tab ${tab === 'inc' ? 'active' : ''}`} onClick={() => setTab('inc')}>سایر درآمدها</button><button className={`tab ${tab === 'ledger' ? 'active' : ''}`} onClick={() => setTab('ledger')}>گردش کامل حساب</button></div>
-      <div className="spacer" />
-      {tab === 'exp' && <button className="btn btn-accent" onClick={onNewExp}><IconPlus /> هزینه جدید</button>}
-      {tab === 'inc' && <button className="btn btn-accent" onClick={onNewInc}><IconPlus /> درآمد جدید</button>}
+function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, onEditExp, onNewInc, onEditInc, onDeleteExp, onDeleteInc, registerPageActions }: any) {
+  const [tab, setTab] = useState<'exp' | 'inc' | 'ledger'>('exp')
+  const [cat, setCat] = useState('all')
+  const [sort, setSort] = useState('new')
+  const [period, setPeriod] = useState('all'); const [fromDate, setFromDate] = useState(''); const [toDate, setToDate] = useState('')
+  const todayStr = todayISO()
+  const { jy, jm } = gregorianToJalali(parseISODate(todayStr))
+  const monthStart = (k: number) => { const t = jy * 12 + (jm - 1) - k; return jalaliToISO(Math.floor(t / 12), (t % 12) + 1, 1) }
+  const customLo = fromDate && toDate ? [fromDate, toDate].sort()[0] : fromDate
+  const customHi = fromDate && toDate ? [fromDate, toDate].sort()[1] : toDate
+  const matchDate = (d: string, per: string) => {
+    switch (per) {
+      case 'today': return d === todayStr
+      case 'week': return d >= offsetISO(-6)
+      case 'month': return d >= monthStart(0)
+      case 'prev': return d >= monthStart(1) && d < monthStart(0)
+      case 'q3': return d >= monthStart(2)
+      case 'half': return d >= monthStart(5)
+      case 'year': return d >= jalaliToISO(jy, 1, 1)
+      case 'custom': return (!customLo || d >= customLo) && (!customHi || d <= customHi)
+      default: return true
+    }
+  }
+  const sortList = <T,>(arr: T[], getDate: (x: T) => string, getAmt: (x: T) => number) => arr.slice().sort((a, b) =>
+    sort === 'old' ? getDate(a).localeCompare(getDate(b)) : sort === 'amtD' ? getAmt(b) - getAmt(a) : sort === 'amtA' ? getAmt(a) - getAmt(b) : getDate(b).localeCompare(getDate(a)))
+  const exps = sortList(db.expenses.filter((e: Expense) => matchDate(e.date, period) && (cat === 'all' || e.category === cat)), (e: Expense) => e.date, (e: Expense) => e.amount)
+  const incs = sortList(db.incomes.filter((i: OtherIncome) => matchDate(i.date, period) && (cat === 'all' || i.category === cat)), (i: OtherIncome) => i.date, (i: OtherIncome) => i.amount)
+  const ledgerSorted = sortList(ledger.filter((r: any) => matchDate(r.date, period)), (r: any) => r.date, (r: any) => Math.abs(r.amount))
+  const pExp = db.expenses.filter((e: Expense) => matchDate(e.date, period))
+  const pInc = db.incomes.filter((i: OtherIncome) => matchDate(i.date, period))
+  const sumExpP = pExp.reduce((s: number, e: Expense) => s + e.amount, 0)
+  const sumIncP = pInc.reduce((s: number, i: OtherIncome) => s + i.amount, 0)
+  const catSums: Record<string, number> = {}
+  pExp.forEach((e: Expense) => { catSums[e.category] = (catSums[e.category] || 0) + e.amount })
+  const topCatEntry = Object.entries(catSums).sort((a, b) => b[1] - a[1])[0]
+  const typeOpts = [{ value: 'exp', label: 'هزینه‌ها', sub: faNum(db.expenses.length) + ' قلم' }, { value: 'inc', label: 'سایر درآمدها', sub: faNum(db.incomes.length) + ' قلم' }, { value: 'ledger', label: 'گردش کامل حساب', sub: faNum(ledger.length) + ' تراکنش' }]
+  const cats = tab === 'inc' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES
+  const catBase = tab === 'inc' ? db.incomes : db.expenses
+  const catOpts = [{ value: 'all', label: 'همه دسته‌ها', sub: faNum(catBase.length) + ' قلم' }, ...cats.map(c => ({ value: c, label: c, sub: faNum(catBase.filter((x: any) => x.category === c).length) + ' قلم' }))]
+  const periods = [{ id: 'all', label: 'همه زمان‌ها' }, { id: 'today', label: 'امروز' }, { id: 'week', label: '۷ روز اخیر' }, { id: 'month', label: 'این ماه' }, { id: 'prev', label: 'ماه قبل' }, { id: 'q3', label: '۳ ماه اخیر' }, { id: 'half', label: '۶ ماه اخیر' }, { id: 'year', label: 'امسال' }, { id: 'custom', label: 'بازه سفارشی' }]
+  const tabDates: string[] = tab === 'exp' ? db.expenses.map((e: Expense) => e.date) : tab === 'inc' ? db.incomes.map((i: OtherIncome) => i.date) : ledger.map((r: any) => r.date)
+  const periodOpts = periods.map(per => ({ value: per.id, label: per.label, sub: per.id === 'custom' ? (fromDate || toDate ? faNum(tabDates.filter(d => matchDate(d, 'custom')).length) + ' قلم' : 'انتخاب بازه از و تا') : faNum(tabDates.filter(d => matchDate(d, per.id)).length) + ' قلم' }))
+  const sortOpts = [{ value: 'new', label: 'جدیدترین تاریخ' }, { value: 'old', label: 'قدیمی‌ترین تاریخ' }, { value: 'amtD', label: 'بیشترین مبلغ' }, { value: 'amtA', label: 'کمترین مبلغ' }]
+  const exportCSVNow = () => {
+    if (tab === 'exp') downloadCSV('expenses.csv', [['عنوان', 'دسته', 'مبلغ (تومان)', 'تاریخ', 'حساب'], ...exps.map((e: Expense) => [e.title, e.category, String(e.amount), formatJalali(e.date), acctById[e.accountId]?.name || ''])])
+    else if (tab === 'inc') downloadCSV('incomes.csv', [['عنوان', 'دسته', 'مبلغ (تومان)', 'تاریخ', 'حساب'], ...incs.map((i: OtherIncome) => [i.title, i.category, String(i.amount), formatJalali(i.date), acctById[i.accountId]?.name || ''])])
+    else downloadCSV('ledger.csv', [['شرح', 'حساب', 'تاریخ', 'مبلغ (تومان)'], ...ledgerSorted.map((r: any) => [r.title, acctById[r.accountId]?.name || '', formatJalali(r.date), String(r.amount)])])
+  }
+  useEffect(() => { if (registerPageActions) registerPageActions({ label: tab === 'ledger' ? '' : tab === 'exp' ? 'هزینه جدید' : 'درآمد جدید', onPrimary: tab === 'exp' ? onNewExp : onNewInc, onExport: exportCSVNow }) })
+  const switchTab = (v: string) => { setTab(v as any); setCat('all') }
+  const curList = tab === 'exp' ? exps : tab === 'inc' ? incs : ledgerSorted
+  const sumTab = tab === 'exp' ? exps.reduce((s: number, e: Expense) => s + e.amount, 0) : incs.reduce((s: number, i: OtherIncome) => s + i.amount, 0)
+  const ledIn = ledgerSorted.reduce((s: number, r: any) => s + (r.kind === 'income' ? r.amount : 0), 0)
+  const ledOut = ledgerSorted.reduce((s: number, r: any) => s + (r.kind === 'expense' ? r.amount : 0), 0)
+  return <div className="exp-page">
+    <div className="exp-filterrow">
+      <div className="exp-fsel"><Select small value={tab} onChange={switchTab} options={typeOpts} /></div>
+      {tab !== 'ledger' && <div className="exp-fsel"><Select small value={cat} onChange={setCat} options={catOpts} /></div>}
+      <div className="exp-fsel"><Select small value={period} onChange={setPeriod} options={periodOpts} /></div>
+      {period === 'custom' && <span className="itb-range"><span>از</span><div className="itb-pick"><JalaliDatePicker value={fromDate} onChange={setFromDate} /></div><span>تا</span><div className="itb-pick"><JalaliDatePicker value={toDate} onChange={setToDate} /></div></span>}
+      <div className="inv-sort" style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={sortOpts} /></div>
     </div>
-
-    {tab === 'exp' && <>
-      <div className="kpis" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>
-        <div className="card kpi"><div className="label">هزینه این ماه</div><div className="val">{moneyShort(thisMonthExp)}</div></div>
-        <div className="card kpi"><div className="label">هزینه‌های تکرارشونده</div><div className="val">{moneyShort(db.expenses.filter((e: Expense) => e.recurring).reduce((s: number, e: Expense) => s + e.amount, 0))}</div><div className="foot">{faNum(db.expenses.filter((e: Expense) => e.recurring).length)} قلم فعال</div></div>
-        <div className="card kpi"><div className="label">میانگین هر هزینه</div><div className="val">{db.expenses.length ? moneyShort(db.expenses.reduce((s: number, e: Expense) => s + e.amount, 0) / db.expenses.length) : '—'}</div></div>
-      </div>
-      <div className="toolbar"><div className="searchbox"><IconSearch /><input placeholder="جستجوی عنوان هزینه…" value={q} onChange={e => setQ(e.target.value)} /></div>
-        <Select style={{ width: 210 }} value={cat} onChange={setCat} options={[{ value: 'all', label: 'همه دسته‌ها' }, ...EXPENSE_CATEGORIES.map(c => ({ value: c, label: c }))]} />
-        <button className="btn btn-ghost" onClick={() => downloadCSV('expenses.csv', [['عنوان', 'دسته', 'مبلغ (تومان)', 'تاریخ', 'حساب'], ...exps.map((e: Expense) => [e.title, e.category, String(e.amount), formatJalali(e.date), acctById[e.accountId]?.name || ''])])}><IconDownload /> خروجی</button></div>
-      <div className="card">{exps.length === 0 ? <Empty title="هزینه‌ای ثبت نشده" desc="اولین هزینه دفتر یا پروژه را ثبت کنید تا سود واقعی مشخص شود." action={<button className="btn btn-accent" onClick={onNewExp}><IconPlus /> ثبت هزینه</button>} /> :
-        <div className="table-wrap"><table><thead><tr><th>عنوان</th><th>دسته</th><th>تاریخ</th><th>پرداخت از</th><th>مبلغ</th><th></th></tr></thead><tbody>
-          {exps.map((e: Expense) => <tr key={e.id}><td><span className="row-main">{e.title}</span>{e.projectId && projById[e.projectId] && <span className="row-sub">{projById[e.projectId].name}</span>}{e.recurring && <span className="tag" style={{ marginInlineStart: 6 }}>تکرارشونده</span>}</td>
-            <td><span className="dot" style={{ background: catColor(e.category), display: 'inline-block', verticalAlign: 'middle', marginInlineEnd: 6 }} />{e.category}</td>
-            <td className="num">{formatJalali(e.date)}</td><td>{acctById[e.accountId]?.name || '—'}<span className="row-sub">{e.method}</span></td>
-            <td className="num money-out">− {moneyShort(e.amount)}</td>
-            <td><div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}><button className="icon-btn plain" onClick={() => onEditExp(e)}><IconEdit width={16} height={16} /></button><button className="icon-btn plain" onClick={() => onDeleteExp(e)}><IconTrash width={16} height={16} /></button></div></td></tr>)}
-        </tbody></table></div>}</div>
-    </>}
-    {tab === 'inc' && <div className="card">{incs.length === 0 ? <Empty title="درآمد دیگری ثبت نشده" desc="سود بانکی، فروش خدمات جانبی و… را اینجا ثبت کنید." action={<button className="btn btn-accent" onClick={onNewInc}><IconPlus /> ثبت درآمد</button>} /> :
-      <div className="table-wrap"><table><thead><tr><th>عنوان</th><th>دسته</th><th>تاریخ</th><th>واریز به</th><th>مبلغ</th><th></th></tr></thead><tbody>
-        {incs.map((i: OtherIncome) => <tr key={i.id}><td className="row-main">{i.title}</td><td>{i.category}</td><td className="num">{formatJalali(i.date)}</td><td>{acctById[i.accountId]?.name || '—'}</td><td className="num money-in">+ {moneyShort(i.amount)}</td>
-          <td><div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}><button className="icon-btn plain" onClick={() => onEditInc(i)}><IconEdit width={16} height={16} /></button><button className="icon-btn plain" onClick={() => onDeleteInc(i)}><IconTrash width={16} height={16} /></button></div></td></tr>)}
-      </tbody></table></div>}</div>}
-    {tab === 'ledger' && <div className="card"><div className="table-wrap"><table><thead><tr><th>تراکنش</th><th>حساب</th><th>تاریخ</th><th>مبلغ</th></tr></thead><tbody>
-      {ledger.map((r: any) => <tr key={r.id}><td><span className="row-main">{r.title}</span><span className="row-sub">{r.sub}</span></td><td>{acctById[r.accountId]?.name || '—'}</td><td className="num">{formatJalali(r.date)}</td>
-        <td className="num" style={{ color: r.kind === 'income' && r.amount ? 'var(--green)' : 'var(--ink)', fontWeight: 700 }}>{r.amount === 0 ? 'انتقال داخلی' : (r.kind === 'income' ? '+ ' : '− ') + moneyShort(r.amount)}</td></tr>)}
-    </tbody></table></div></div>}
-  </>
+    <div className="card inv-sum">
+      <div className="stat"><small>جمع هزینه‌های بازه</small><b className="num">{moneyShort(sumExpP)}</b></div>
+      <div className="stat"><small>سایر درآمدهای بازه</small><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(sumIncP)}</b></div>
+      <div className="stat"><small>خالص هزینه و درآمد جانبی</small><b className="num" style={{ color: sumIncP >= sumExpP ? 'var(--green)' : 'var(--red)' }}>{sumIncP < sumExpP ? '− ' : ''}{moneyShort(Math.abs(sumIncP - sumExpP))}</b></div>
+      <div className="stat"><small>پرهزینه‌ترین دسته{topCatEntry ? ` · ${topCatEntry[0]}` : ''}</small><b className="num">{topCatEntry ? moneyShort(topCatEntry[1]) : '—'}</b></div>
+    </div>
+    <div className="card">
+      {curList.length === 0
+        ? (tab === 'exp'
+          ? <Empty title="هزینه‌ای پیدا نشد" desc="با فیلتر دیگری امتحان کنید یا اولین هزینه را ثبت کنید." action={<button className="btn btn-accent" onClick={onNewExp}><IconPlus /> ثبت هزینه</button>} />
+          : tab === 'inc'
+            ? <Empty title="درآمدی پیدا نشد" desc="با فیلتر دیگری امتحان کنید یا اولین درآمد جانبی را ثبت کنید." action={<button className="btn btn-accent" onClick={onNewInc}><IconPlus /> ثبت درآمد</button>} />
+            : <Empty title="تراکنشی در این بازه نیست" desc="بازه زمانی دیگری را انتخاب کنید." />)
+        : <div className="inv-list">
+          {tab === 'exp' && exps.map((e: Expense, idx: number) => (
+            <button type="button" key={e.id} className="inv-row" style={{ animationDelay: Math.min(idx * 25, 200) + 'ms' }} onClick={() => onEditExp(e)}>
+              <span className="ex-ic" style={{ background: catColor(e.category) + '1F', color: catColor(e.category) }}>{e.category.trim().charAt(0)}</span>
+              <span className="ir-main">
+                <span className="ir-title">{e.title}{e.recurring && <span className="tag" style={{ marginInlineStart: 8 }}>تکرارشونده</span>}</span>
+                <span className="ir-sub">{e.category} · {acctById[e.accountId]?.name || '—'}{e.projectId && projById[e.projectId] ? ' · ' + projById[e.projectId].name : ''}</span>
+              </span>
+              <span className="ir-amt">
+                <span className="ir-amount num amt-out">− {moneyShort(e.amount)}</span>
+                <span className="ir-hint hint-rem">{formatJalali(e.date, false)}</span>
+              </span>
+            </button>
+          ))}
+          {tab === 'inc' && incs.map((i: OtherIncome, idx: number) => (
+            <button type="button" key={i.id} className="inv-row" style={{ animationDelay: Math.min(idx * 25, 200) + 'ms' }} onClick={() => onEditInc(i)}>
+              <span className="ex-ic ic-in">{i.category.trim().charAt(0)}</span>
+              <span className="ir-main">
+                <span className="ir-title">{i.title}</span>
+                <span className="ir-sub">{i.category} · {acctById[i.accountId]?.name || '—'}</span>
+              </span>
+              <span className="ir-amt">
+                <span className="ir-amount num amt-in">+ {moneyShort(i.amount)}</span>
+                <span className="ir-hint hint-rem">{formatJalali(i.date, false)}</span>
+              </span>
+            </button>
+          ))}
+          {tab === 'ledger' && ledgerSorted.map((r: any, idx: number) => (
+            <div key={r.id} className="inv-row is-static" style={{ animationDelay: Math.min(idx * 25, 200) + 'ms' }}>
+              <span className={`ex-ic ${r.kind === 'income' ? 'ic-in' : 'ic-out'}`}>{r.amount === 0 ? <IconSwap width={17} height={17} /> : r.kind === 'income' ? '+' : '−'}</span>
+              <span className="ir-main">
+                <span className="ir-title">{r.title}</span>
+                <span className="ir-sub">{r.sub} · {acctById[r.accountId]?.name || '—'}</span>
+              </span>
+              <span className="ir-amt">
+                <span className={`ir-amount num ${r.amount === 0 ? 'amt-zero' : r.kind === 'income' ? 'amt-in' : 'amt-out'}`}>{r.amount === 0 ? 'انتقال داخلی' : (r.kind === 'income' ? '+ ' : '− ') + moneyShort(r.amount)}</span>
+                <span className="ir-hint hint-rem">{formatJalali(r.date, false)}</span>
+              </span>
+            </div>
+          ))}
+        </div>}
+    </div>
+    {curList.length > 0 && <div className="inv-footbar">
+      <span>نمایش <b className="num">{faNum(curList.length)}</b> {tab === 'ledger' ? 'تراکنش' : tab === 'exp' ? 'هزینه' : 'درآمد'}</span>
+      <span className="spacer" />
+      {tab === 'ledger' ? <>
+        <span>ورودی: <b className="num" style={{ color: 'var(--green)' }}>{moneyShort(ledIn)}</b></span>
+        <span>خروجی: <b className="num" style={{ color: 'var(--red)' }}>{moneyShort(ledOut)}</b></span>
+        <span>خالص: <b className="num">{ledIn < ledOut ? '− ' : ''}{moneyShort(Math.abs(ledIn - ledOut))}</b></span>
+      </> : <span>جمع کل: <b className="num" style={{ color: tab === 'exp' ? 'var(--red)' : 'var(--green)' }}>{moneyShort(sumTab)}</b></span>}
+    </div>}
+  </div>
 }
 
 /* ================= Clients ================= */
@@ -926,7 +1019,7 @@ function PaymentModal({ db, inv, onClose, onSave }: any) {
   </Modal>
 }
 
-function ExpenseFormModal({ db, exp, onClose, onSave }: any) {
+function ExpenseFormModal({ db, exp, onClose, onSave, onDelete }: any) {
   const [step, setStep] = useState(0)
   const steps = ['عنوان و دسته', 'مبلغ', 'تاریخ و پرداخت']
   const [title, setTitle] = useState(exp?.title || ''); const [category, setCategory] = useState(exp?.category || EXPENSE_CATEGORIES[0])
@@ -977,11 +1070,12 @@ function ExpenseFormModal({ db, exp, onClose, onSave }: any) {
       {step < 2
         ? <button className="btn btn-accent next-btn" disabled={step === 0 ? !title.trim() : !amount} onClick={() => setStep(step + 1)}>{step === 0 ? 'مرحله بعد: مبلغ' : 'مرحله بعد: تاریخ و پرداخت'}</button>
         : <button className="btn btn-accent next-btn" disabled={!title.trim() || !amount} onClick={() => onSave({ id: exp?.id || uid(), title: title.trim(), category, amount, date, accountId, method, projectId: projectId || undefined, recurring, notes, createdAt: exp?.createdAt || todayISO() } as Expense)}><IconCheck width={16} height={16} /> {exp ? 'ذخیره تغییرات' : 'ثبت هزینه'}</button>}
+      {exp && onDelete && <button className="btn btn-danger" style={{ marginInlineStart: 'auto' }} onClick={onDelete}><IconTrash width={15} height={15} /> حذف هزینه</button>}
     </div>
   </Modal>
 }
 
-function IncomeFormModal({ db, inc, onClose, onSave }: any) {
+function IncomeFormModal({ db, inc, onClose, onSave, onDelete }: any) {
   const [title, setTitle] = useState(inc?.title || ''); const [category, setCategory] = useState(inc?.category || INCOME_CATEGORIES[0]); const [amount, setAmount] = useState(inc?.amount || 0); const [date, setDate] = useState(inc?.date || todayISO()); const [accountId, setAccountId] = useState(inc?.accountId || db.accounts[0]?.id || ''); const [notes, setNotes] = useState(inc?.notes || '')
   return <Modal open onClose={onClose} title={inc ? 'ویرایش درآمد' : 'ثبت سایر درآمد'} subtitle="درآمدهایی غیر از دریافت فاکتور — مثل سود بانکی یا فروش جانبی">
     <div className="form-grid">
@@ -992,7 +1086,7 @@ function IncomeFormModal({ db, inc, onClose, onSave }: any) {
       <Field label="واریز به حساب"><Select value={accountId} onChange={setAccountId} options={db.accounts.map((a: Account) => ({ value: a.id, label: a.name, sub: `موجودی ${moneyShort(accountBalance(db, a.id))}` }))} /></Field>
       <Field label="توضیحات"><input className="input" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
     </div>
-    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!title.trim() || !amount} onClick={() => onSave({ id: inc?.id || uid(), title: title.trim(), category, amount, date, accountId, notes, createdAt: inc?.createdAt || todayISO() } as OtherIncome)}><IconCheck width={16} height={16} /> ذخیره درآمد</button></div>
+    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!title.trim() || !amount} onClick={() => onSave({ id: inc?.id || uid(), title: title.trim(), category, amount, date, accountId, notes, createdAt: inc?.createdAt || todayISO() } as OtherIncome)}><IconCheck width={16} height={16} /> ذخیره درآمد</button>{inc && onDelete && <button className="btn btn-danger" style={{ marginInlineStart: 'auto' }} onClick={onDelete}><IconTrash width={15} height={15} /> حذف درآمد</button>}</div>
   </Modal>
 }
 function ClientFormModal({ client, onClose, onSave }: any) {
