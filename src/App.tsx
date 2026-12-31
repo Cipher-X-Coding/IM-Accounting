@@ -94,7 +94,7 @@ function PageHead({ head }: { head: PageHeadMeta }) {
       <span className="ph-ic">{head.icon}</span>
       <div className="ph-txt">
         <h1 className="ph-title">{head.title.split(' ').map((w: string, i: number) => (
-          <span className="ph-mask" key={i}><span className="ph-word" style={{ animationDelay: `${i * 80}ms` }}>{w}</span></span>
+          <span className="ph-mask" key={i}><span className="ph-word" style={{ '--d': `${i * 80}ms` } as any}>{w}</span></span>
         ))}</h1>
         <div className="ph-meta"><span className="ph-bar" /><p className="ph-sub">{head.sub}</p></div>
       </div>
