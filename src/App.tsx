@@ -4,7 +4,7 @@ import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
 import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, downloadCSV, relDayLabel, gregorianToJalali, parseISODate, JALALI_MONTHS } from './utils'
-import { Select, JalaliDatePicker, Tick, NumberWheel } from './controls'
+import { Select, JalaliDatePicker, Tick, NumField } from './controls'
 import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
 const LS_KEY = 'taraz-db-v1'
@@ -634,7 +634,7 @@ function SettingsPage({ db, setDb, toast, askConfirm }: any) {
       <div className="card card-pad"><div className="card-head"><div><h3>مالیات و فاکتور</h3><p>نرخ پیش‌فرض روی فاکتورهای جدید اعمال می‌شود</p></div></div>
         <div className="form-grid">
           <Field label="عنوان مالیات"><input className="input" value={s.taxTitle} onChange={e => set('taxTitle', e.target.value)} /></Field>
-          <Field label="نرخ مالیات (%)" hint="روی فاکتورهای جدید"><NumberWheel variant="inline" style={{ width: 178, marginInline: 'auto' }} value={s.defaultTax} min={0} max={50} unit="%" onChange={v => set('defaultTax', v)} /></Field>
+          <Field label="نرخ مالیات (%)" hint="روی فاکتورهای جدید"><NumField value={s.defaultTax} min={0} max={50} onChange={v => set('defaultTax', v)} /></Field>
         </div>
         <div className="calc-box" style={{ marginTop: 14 }}><div className="r"><span>مثال روی 10 میلیون تومان</span><b>{moneyShort(10_000_000 * (s.defaultTax || 0) / 100)}</b></div><div className="r"><span>جمع با مالیات</span><b>{moneyShort(10_000_000 + 10_000_000 * (s.defaultTax || 0) / 100)}</b></div></div>
         <div className="modal-actions"><button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> ذخیره مالیات</button></div>
@@ -744,15 +744,15 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
       <div className="items-head"><span>شرح خدمت</span><span>تعداد / ساعت</span><span>مبلغ واحد (تومان)</span><span></span></div>
       {items.map((it: any, idx: number) => <div className="item-row" key={it.id}>
         <input className="input" placeholder="مثلاً طراحی صفحه فرود" value={it.desc} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, desc: e.target.value } : x))} />
-        <NumberWheel compact style={{ display: 'block' }} value={it.qty || 1} min={0.5} max={50} step={0.5} decimals={1} onChange={v => setItems(items.map((x: any, i: number) => i === idx ? { ...x, qty: v } : x))} />
+        <NumField value={it.qty || 1} min={0.5} max={50} step={0.5} decimals={1} onChange={v => setItems(items.map((x: any, i: number) => i === idx ? { ...x, qty: v } : x))} />
         <input className="input" inputMode="numeric" placeholder="0" value={it.rate ? String(it.rate) : ''} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, rate: Number(e.target.value.replace(/[^\d]/g, '')) || 0 } : x))} />
         <button type="button" className="icon-btn plain" onClick={() => setItems(items.length > 1 ? items.filter((_: any, i: number) => i !== idx) : items)}><IconTrash width={16} height={16} /></button>
         {it.qty * it.rate > 0 && <span style={{ gridColumn: '1/-1', fontSize: 12, color: 'var(--muted)', marginTop: -4 }}>جمع این سطر: {money(it.qty * it.rate)}</span>}
       </div>)}
       <button type="button" className="add-row-btn" onClick={() => setItems([...items, { id: uid(), desc: '', qty: 1, rate: 0 }])}>+ افزودن خدمت دیگر</button>
-      <div className="wheel-pair">
-        <div className="wheel-ctl"><span className="wheel-ctl-label">تخفیف</span><NumberWheel variant="inline" value={discountPct} min={0} max={100} unit="%" onChange={setDiscountPct} /></div>
-        <div className="wheel-ctl"><span className="wheel-ctl-label">{db.settings.taxTitle}</span><NumberWheel variant="inline" value={taxRate} min={0} max={50} unit="%" onChange={setTaxRate} /></div>
+      <div className="form-grid" style={{ marginTop: 14 }}>
+        <Field label="نرخ تخفیف (%)"><NumField value={discountPct} min={0} max={100} onChange={setDiscountPct} /></Field>
+        <Field label={db.settings.taxTitle + ' (%)'}><NumField value={taxRate} min={0} max={50} onChange={setTaxRate} /></Field>
       </div>
       <div className="calc-box" style={{ marginTop: 14 }}>
         <div className="r"><span>جمع خدمات</span><b className="num">{money(sub)}</b></div>
@@ -980,7 +980,7 @@ function ProjectFormModal({ db, proj, onClose, onSave }: any) {
       <Field label="وضعیت"><Select value={status} onChange={v => setStatus(v as any)} options={[{ value: 'active', label: 'در حال انجام' }, { value: 'paused', label: 'متوقف' }, { value: 'completed', label: 'تکمیل‌شده' }]} /></Field>
       <Field label="بودجه کل پروژه (تومان)">{moneyField(budget, setBudget)}</Field>
       <Field label="مهلت تحویل" hint={relDayLabel(deadline)}><JalaliDatePicker value={deadline} onChange={setDeadline} /></Field>
-      <Field label="پیشرفت کار"><NumberWheel variant="inline" style={{ width: 178, marginInline: 'auto' }} value={progress} min={0} max={100} unit="%" onChange={setProgress} /><div className="progress" style={{ marginTop: 10 }}><div style={{ width: progress + '%' }} /></div></Field>
+      <Field label="پیشرفت کار (%)"><NumField value={progress} min={0} max={100} onChange={setProgress} /><div className="progress" style={{ marginTop: 10 }}><div style={{ width: progress + '%' }} /></div></Field>
       <Field label="شرح پروژه"><textarea className="input" value={description} onChange={e => setDescription(e.target.value)} /></Field>
     </div>
     <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!name.trim() || !clientId} onClick={() => onSave({ id: proj?.id || uid(), name: name.trim(), clientId, service, status, budget, progress, deadline, description, createdAt: proj?.createdAt || todayISO() } as Project)}><IconCheck width={16} height={16} /> ذخیره پروژه</button></div>

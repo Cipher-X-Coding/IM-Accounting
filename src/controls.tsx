@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconCheck } from './ui'
 import { JALALI_MONTHS, formatJalali, gregorianToJalali, jalaliMonthDays, jalaliMonthOffset, jalaliToISO, parseISODate, todayISO, faNum } from './utils'
 
@@ -129,204 +129,19 @@ export function Tick({ checked, onChange, label, desc }: { checked: boolean; onC
   )
 }
 
-/* ===== چرخ اعداد: سیلندر سه‌بعدی واقعی به سبک ساعت اپل ===== */
-const WHEEL_ITEM = 40          // ارتفاع هر ردیف (px)
-const WHEEL_ROWS = 5           // تعداد ردیف قابل مشاهده
-const WHEEL_STEP = 22          // زاویه هر عدد دور سیلندر (درجه)
-const WHEEL_RADIUS = Math.round(WHEEL_ITEM / (2 * Math.sin((WHEEL_STEP * Math.PI) / 360)))  // شعاع سیلندر ≈ 105px
-const WHEEL_WIN = 6            // عددهای رندرشده در هر سمت مرکز
-
+/* ===== ورودی عددی معمولی: تایپ مستقیم با کنترل بازه و گام ===== */
 function normalizeDigits(s: string) {
   return s
     .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .replace(/٫/g, '.').replace(/,/g, '.')
 }
-
-/* درام استوانه‌ای سه‌بعدی: اعداد روی سطح سیلندر مجازی چیده شده‌اند و کل سیلندر می‌چرخد */
-function CylinderDrum({ values, step, fmt, fmtRaw, value, onChange, clampStep }: {
-  values: number[]; step: number; fmt: (v: number) => string; fmtRaw: (v: number) => string
-  value: number; onChange: (v: number) => void; clampStep: (v: number) => number
+export function NumField({ value, onChange, min, max, step = 1, decimals = 0, unit = '', style }: {
+  value: number; onChange: (v: number) => void; min: number; max: number; step?: number; decimals?: number; unit?: string; style?: React.CSSProperties
 }) {
-  const count = values.length
-  const maxIdx = count - 1
-  const idxOf = (v: number) => Math.max(0, Math.min(maxIdx, Math.round((v - values[0]) / (step || 1))))
-  const [winC, setWinC] = useState(() => idxOf(value))
-  const [dragging, setDragging] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [centerText, setCenterText] = useState('')
-  const stripRef = useRef<HTMLDivElement>(null)
-  const frameRef = useRef<HTMLDivElement>(null)
-  const offsetRef = useRef(idxOf(value))
-  const animRef = useRef(0)
-  const animatingRef = useRef(false)
-  const dragRef = useRef<null | { y0: number; off0: number; moved: boolean; id: number; samples: { t: number; off: number }[] }>(null)
-  const lastEmitRef = useRef(idxOf(value))
-  const cancelEditRef = useRef(false)
-  const wheelAccRef = useRef(0)
-  const wheelIdleRef = useRef<number | undefined>(undefined)
-  const winCRef = useRef(winC)
-  const editingRef = useRef(false)
-  const onChangeRef = useRef(onChange); onChangeRef.current = onChange
-  const clampStepRef = useRef(clampStep); clampStepRef.current = clampStep
-
-  const applyOffset = (off: number) => {
-    offsetRef.current = off
-    const strip = stripRef.current
-    if (strip) strip.style.transform = `translateZ(${-WHEEL_RADIUS}px) rotateX(${off * WHEEL_STEP}deg)`
-    const r = Math.round(off)
-    if (r < winCRef.current - 3 || r > winCRef.current + 3) { winCRef.current = r; setWinC(r) }
-  }
-  const emit = (off: number) => {
-    const r = Math.max(0, Math.min(maxIdx, Math.round(off)))
-    if (r !== lastEmitRef.current) { lastEmitRef.current = r; onChangeRef.current(values[r]) }
-  }
-  const stopAnim = () => {
-    if (animRef.current) { cancelAnimationFrame(animRef.current); animRef.current = 0 }
-    animatingRef.current = false
-  }
-  const animateTo = (target: number, dur?: number) => {
-    stopAnim()
-    const dest = Math.max(0, Math.min(maxIdx, target))
-    const from = offsetRef.current
-    const dist = Math.abs(dest - from)
-    if (dist < 0.001) { applyOffset(dest); emit(dest); return }
-    const d = dur ?? Math.max(190, Math.min(560, 190 + dist * 42))
-    const t0 = performance.now()
-    animatingRef.current = true
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - t0) / d)
-      const e = 1 - Math.pow(1 - t, 4)
-      const off = from + (dest - from) * e
-      applyOffset(off); emit(off)
-      if (t < 1) animRef.current = requestAnimationFrame(tick)
-      else { animRef.current = 0; animatingRef.current = false; applyOffset(dest); emit(dest) }
-    }
-    animRef.current = requestAnimationFrame(tick)
-  }
-
-  useLayoutEffect(() => { applyOffset(offsetRef.current) }, []) // eslint-disable-line
-  useEffect(() => () => { stopAnim(); window.clearTimeout(wheelIdleRef.current) }, []) // eslint-disable-line
-  useEffect(() => { // همگام‌سازی با مقدار بیرونی (مثل تایپ یا تغییر از جای دیگر)
-    if (animatingRef.current || dragRef.current || editingRef.current) return
-    const target = idxOf(value)
-    if (Math.abs(offsetRef.current - target) > 0.001) animateTo(target)
-  }, [value]) // eslint-disable-line
-
-  useEffect(() => { // چرخ موس = چرخاندن سیلندر
-    const el = frameRef.current; if (!el) return
-    const h = (e: WheelEvent) => {
-      if (editingRef.current) return
-      e.preventDefault()
-      wheelAccRef.current += e.deltaY * (e.deltaMode === 1 ? 16 : 1)
-      window.clearTimeout(wheelIdleRef.current)
-      wheelIdleRef.current = window.setTimeout(() => {
-        const steps = Math.sign(wheelAccRef.current) * Math.max(1, Math.round(Math.abs(wheelAccRef.current) / 55))
-        wheelAccRef.current = 0
-        animateTo(Math.round(offsetRef.current) + steps, 190)
-      }, 110)
-    }
-    el.addEventListener('wheel', h, { passive: false })
-    return () => el.removeEventListener('wheel', h)
-  }, []) // eslint-disable-line
-
-  const onDown = (e: React.PointerEvent) => {
-    if (editingRef.current) return
-    if ((e.target as HTMLElement).closest('input')) return
-    stopAnim()
-    wheelAccRef.current = 0; window.clearTimeout(wheelIdleRef.current)
-    dragRef.current = { y0: e.clientY, off0: offsetRef.current, moved: false, id: e.pointerId, samples: [{ t: performance.now(), off: offsetRef.current }] }
-    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) } catch {}
-  }
-  const onMove = (e: React.PointerEvent) => {
-    const d = dragRef.current; if (!d || e.pointerId !== d.id) return
-    const dy = e.clientY - d.y0
-    if (!d.moved && Math.abs(dy) > 5) { d.moved = true; setDragging(true) }
-    if (!d.moved) return
-    let off = d.off0 - dy / WHEEL_ITEM
-    if (off < 0) off *= 0.32
-    else if (off > maxIdx) off = maxIdx + (off - maxIdx) * 0.32
-    applyOffset(off); emit(off)
-    const now = performance.now()
-    d.samples.push({ t: now, off })
-    if (d.samples.length > 24) d.samples = d.samples.slice(-24)
-  }
-  const onUp = (e: React.PointerEvent) => {
-    const d = dragRef.current; if (!d || e.pointerId !== d.id) return
-    dragRef.current = null; setDragging(false)
-    if (!d.moved) { // کلیک بدون کشیدن = تایپ مستقیم روی عدد وسط
-      const cur = Math.max(0, Math.min(maxIdx, Math.round(offsetRef.current)))
-      setCenterText(fmtRaw(values[cur]))
-      setEditing(true); editingRef.current = true
-      return
-    }
-    const now = performance.now()
-    const s0 = d.samples.find(s => now - s.t <= 140) || d.samples[0] || { t: now, off: offsetRef.current }
-    const dt = Math.max(16, now - s0.t) / 1000
-    const vel = (offsetRef.current - s0.off) / dt
-    animateTo(Math.round(offsetRef.current + vel * 0.22))
-  }
-  const commitEdit = () => {
-    setEditing(false); editingRef.current = false
-    if (cancelEditRef.current) { cancelEditRef.current = false; return }
-    const parsed = parseFloat(normalizeDigits(centerText))
-    if (isFinite(parsed)) onChangeRef.current(clampStepRef.current(parsed))
-  }
-  const onKeys = (e: React.KeyboardEvent) => {
-    if (editing) return
-    const cur = Math.round(offsetRef.current)
-    if (e.key === 'ArrowUp') { e.preventDefault(); animateTo(cur + 1, 200) }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); animateTo(cur - 1, 200) }
-    else if (e.key === 'PageUp') { e.preventDefault(); animateTo(cur + 5, 260) }
-    else if (e.key === 'PageDown') { e.preventDefault(); animateTo(cur - 5, 260) }
-    else if (e.key === 'Home') { e.preventDefault(); animateTo(0) }
-    else if (e.key === 'End') { e.preventDefault(); animateTo(maxIdx) }
-  }
-
-  const rounded = Math.max(0, Math.min(maxIdx, Math.round(offsetRef.current)))
-  const lo = Math.max(0, winC - WHEEL_WIN), hi = Math.min(maxIdx, winC + WHEEL_WIN)
-  const items: React.ReactNode[] = []
-  for (let i = lo; i <= hi; i++) {
-    const dist = Math.abs(i - rounded)
-    items.push(
-      <div key={i} className={`wheel-item3d${i === rounded ? ' is-center' : ''}`}
-        style={{ height: WHEEL_ITEM, marginTop: -WHEEL_ITEM / 2, opacity: dist === 0 ? 1 : dist === 1 ? 0.88 : dist === 2 ? 0.62 : 0.4, transform: `rotateX(${-i * WHEEL_STEP}deg) translateZ(${WHEEL_RADIUS}px)` }}>
-        {fmt(values[i])}
-      </div>
-    )
-  }
-  return (
-    <div ref={frameRef} className={`wheel-frame ${dragging ? 'dragging' : ''}`} tabIndex={0} role="spinbutton"
-      aria-valuemin={values[0]} aria-valuemax={values[maxIdx]} aria-valuenow={values[rounded]}
-      onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onKeyDown={onKeys}>
-      <div className="wheel-scene" style={{ height: WHEEL_ITEM * WHEEL_ROWS }}>
-        <div ref={stripRef} className="wheel-strip">{items}</div>
-      </div>
-      <div className="wheel-band" />
-      <div className="wheel-fade wheel-fade-top" />
-      <div className="wheel-fade wheel-fade-bottom" />
-      {editing && (
-        <input className="wi-center-input" dir="ltr" inputMode="decimal" autoFocus value={centerText}
-          onFocus={el => el.currentTarget.select()}
-          onChange={el => setCenterText(el.target.value.replace(/[^\d.,٫۰-۹٠-٩-]/g, ''))}
-          onBlur={commitEdit}
-          onKeyDown={el => { if (el.key === 'Enter') (el.target as HTMLInputElement).blur(); if (el.key === 'Escape') { cancelEditRef.current = true; (el.target as HTMLInputElement).blur() } }} />
-      )}
-    </div>
-  )
-}
-
-export function NumberWheel({ value, onChange, min, max, step = 1, decimals = 0, unit = '', compact, variant = 'popover', style }: {
-  value: number; onChange: (v: number) => void; min: number; max: number; step?: number; decimals?: number; unit?: string; compact?: boolean; variant?: 'popover' | 'inline'; style?: React.CSSProperties
-}) {
-  const [open, setOpen] = useState(false)
-  const [scrubbing, setScrubbing] = useState(false)
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState('')
-  const wrapRef = useDismiss(() => setOpen(false))
-  const editRef = useRef<HTMLDivElement>(null)
-  const trigDragRef = useRef<{ y: number; val: number; moved: boolean } | null>(null)
-  const skipCommitRef = useRef(false)
+  const cancelRef = useRef(false)
   const clampStep = (v: number) => {
     const snapped = Math.round((v - min) / step) * step + min
     return Math.round(Math.max(min, Math.min(max, snapped)) * 1000) / 1000
@@ -335,78 +150,21 @@ export function NumberWheel({ value, onChange, min, max, step = 1, decimals = 0,
     const r = Math.round(v / step) * step
     return decimals > 0 ? String(parseFloat(r.toFixed(decimals))) : String(Math.round(r))
   }
-  const fmt = (v: number) => fmtNum(v) + unit
-  const values = useMemo(() => {
-    const n = Math.max(1, Math.round((max - min) / step) + 1)
-    return Array.from({ length: n }, (_, i) => Math.round((min + i * step) * 1000) / 1000)
-  }, [min, max, step])
-
-  if (variant === 'inline') {
-    return (
-      <div className="wheel-inline" style={style}>
-        <CylinderDrum values={values} step={step} fmt={fmt} fmtRaw={fmtNum} value={value} onChange={onChange} clampStep={clampStep} />
-      </div>
-    )
-  }
-
-  /* ---- اسکراب عمودی روی فیلد جمع‌وجور (تعداد سطرها) ---- */
-  const tDown = (e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return
-    if ((e.target as HTMLElement).closest('.wheel-open')) return
-    trigDragRef.current = { y: e.clientY, val: value, moved: false }
-    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId) } catch {}
-  }
-  const tMove = (e: React.PointerEvent) => {
-    if (!trigDragRef.current) return
-    const dy = e.clientY - trigDragRef.current.y
-    if (!trigDragRef.current.moved && Math.abs(dy) > 5) {
-      trigDragRef.current.moved = true
-      setScrubbing(true); setOpen(false)
-      skipCommitRef.current = true
-      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-    }
-    if (trigDragRef.current.moved) {
-      const nv = clampStep(trigDragRef.current.val - Math.round(dy / 6) * step)
-      if (Math.abs(nv - value) > 1e-9) onChange(nv)
-    }
-  }
-  const tUp = () => {
-    const wasDrag = trigDragRef.current?.moved
-    trigDragRef.current = null; setScrubbing(false)
-    if (!wasDrag) {
-      const inp = editRef.current?.querySelector('input')
-      if (inp) { inp.focus(); inp.select() }
-    }
-  }
-  const commitText = () => {
-    if (skipCommitRef.current) { skipCommitRef.current = false; setEditing(false); return }
+  const commit = () => {
+    setEditing(false)
+    if (cancelRef.current) { cancelRef.current = false; return }
     const parsed = parseFloat(normalizeDigits(text))
     if (isFinite(parsed)) onChange(clampStep(parsed))
-    setEditing(false)
   }
   return (
-    <div className={`wheel ${compact ? 'wheel-compact' : ''}`} ref={wrapRef} style={style}>
-      <div ref={editRef} className={`cselect-btn wheel-btn wheel-edit ${scrubbing ? 'dragging' : ''} ${open ? 'open' : ''}`}
-        title="بکشید بالا/پایین برای تغییر — کلیک کنید و تایپ کنید"
-        onPointerDown={tDown} onPointerMove={tMove} onPointerUp={tUp} onPointerCancel={tUp}>
-        <input className="wheel-input" inputMode="decimal" dir="ltr"
-          value={editing ? text : fmtNum(value)}
-          onFocus={e => { setEditing(true); setText(fmtNum(value)); requestAnimationFrame(() => e.currentTarget.select()) }}
-          onChange={e => setText(e.target.value.replace(/[^\d.,٫۰-۹٠-٩-]/g, ''))}
-          onBlur={commitText} />
-        {unit && <span className="wheel-unit">{unit}</span>}
-        <button type="button" className="wheel-open" title="باز کردن چرخ اعداد" onClick={() => setOpen(!open)}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" width="11" height="11"><path d="m6 15 6-6 6 6" /></svg>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" width="11" height="11"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
-      </div>
-      {scrubbing && <div className="wheel-bubble">{fmt(value)}</div>}
-      {open && (
-        <div className="wheel-pop">
-          <div className="wheel-hint">بکشید بالا/پایین · کلیک روی عدد وسط = تایپ</div>
-          <CylinderDrum values={values} step={step} fmt={fmt} fmtRaw={fmtNum} value={value} onChange={onChange} clampStep={clampStep} />
-        </div>
-      )}
-    </div>
+    <span className="num-inp" style={style}>
+      <input className="input" dir="ltr" inputMode="decimal"
+        value={editing ? text : fmtNum(value)}
+        onFocus={e => { setEditing(true); setText(fmtNum(value)); requestAnimationFrame(() => e.currentTarget.select()) }}
+        onChange={e => setText(normalizeDigits(e.target.value).replace(/[^\d.\-]/g, '').replace(/(\..*)\./g, '$1'))}
+        onBlur={commit}
+        onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') { cancelRef.current = true; (e.target as HTMLInputElement).blur() } }} />
+      {unit && <span className="num-unit">{unit}</span>}
+    </span>
   )
 }
