@@ -1160,3 +1160,22 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .ab-type{font-size:11px}
   .ab-foot{font-size:10.5px}
 }
+
+/* Accounts cards: larger on desktop with balanced type */
+@media(min-width:901px){
+  .acct-rail{--acw:clamp(330px,34vw,410px)}
+  .acct-bank-card{padding:20px 24px;border-radius:26px}
+  .ab-ico{width:42px;height:42px}
+  .ab-ico svg{width:21px;height:21px}
+  .ab-type{font-size:13.5px}
+  .ab-act{width:34px;height:34px}
+  .ab-act svg{width:17px;height:17px}
+  .ab-name{font-size:21px;margin-top:14px}
+  .bank-chip{width:46px;height:34px}
+  .ab-mid{margin-top:12px;min-height:34px;gap:14px}
+  .ab-num{font-size:18px}
+  .ab-num-txt{font-size:15px}
+  .ab-bal{font-size:30px}
+  .ab-foot{font-size:13px;margin-top:7px}
+  .acct-wm svg{width:160px;height:160px}
+}
