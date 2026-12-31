@@ -279,7 +279,7 @@ function Dashboard(props: any) {
       <button className="qbtn" onClick={onTransfer}><span className="q-ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconSwap width={14} height={14} /></span> انتقال وجه</button>
     </div>
 
-    <div className="kpis">
+    <div className="kpis kpis-dash">
       <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconArrowDown /></span> درآمد این ماه</div><div className="val"><CountUp value={curIncome} format={moneyShort} /></div><div className="foot"><Delta cur={curIncome} prev={prevIncome} /> نسبت به ماه قبل</div></div>
       <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconArrowUp /></span> هزینه این ماه</div><div className="val"><CountUp value={curExpense} format={moneyShort} /></div><div className="foot"><Delta cur={curExpense} prev={prevExpense} invert /> نسبت به ماه قبل</div></div>
       <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart /></span> سود خالص این ماه</div><div className="val" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profit} format={moneyShort} /></div><div className="foot">حاشیه سود <b>{curIncome ? faNum(margin) + '٪' : '—'}</b> · <Delta cur={profit} prev={prevIncome - prevExpense} /> ماه قبل</div></div>
@@ -529,13 +529,13 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
       <button className="card acct-card" style={{ textAlign: 'right', borderColor: sel === 'all' ? 'var(--accent2)' : undefined }} onClick={() => setSel('all')}>
         <span className="acct-ico" style={{ background: 'var(--ink)', color: '#fff' }}><IconWallet /></span><h4 style={{ margin: '0 0 3px' }}>همه حساب‌ها</h4><div className="num" style={{ fontWeight: 800, fontSize: 19 }}>{moneyShort(total)}</div><small style={{ color: 'var(--muted)' }}>{faNum(ledger.length)} تراکنش</small>
       </button>
-      {db.accounts.map((a: Account) => { const bal = accountBalance(db, a.id); const meta = TYPE_META[a.type]; return <div className="card acct-card" key={a.id} style={{ borderColor: sel === a.id ? 'var(--accent2)' : undefined, cursor: 'pointer' }} onClick={() => setSel(a.id)}>
+      {db.accounts.map((a: Account) => { const bal = accountBalance(db, a.id); const meta = TYPE_META[a.type]; return <div className={`card acct-card${a.type === 'bank' ? ' acct-bank' : ''}`} key={a.id} style={{ borderColor: sel === a.id ? 'var(--accent2)' : undefined, cursor: 'pointer' }} onClick={() => setSel(a.id)}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}><span className="acct-ico" style={{ background: meta.bg, color: meta.color }}>{iconFor(a.type)}</span>
           <span onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: 4 }}><button className="icon-btn plain" onClick={() => onEdit(a)}><IconEdit width={15} height={15} /></button><button className="icon-btn plain" onClick={() => onDelete(a)}><IconTrash width={15} height={15} /></button></span></div>
         <h4 style={{ margin: '0 0 2px', fontSize: 15.5 }}>{a.name} {a.last4 && <span style={{ color: 'var(--faint)', fontWeight: 400 }}>· {a.last4}</span>}</h4>
-        <div style={{ color: 'var(--muted)', fontSize: 12.5 }}>{meta.label}{a.note ? ' · ' + a.note : ''}</div>
-        <div className="num" style={{ fontWeight: 800, fontSize: 20, marginTop: 10, color: bal < 0 ? 'var(--red)' : 'var(--ink)' }}>{money(bal)}</div>
-        <small style={{ color: 'var(--muted)' }}>موجودی اولیه: {moneyShort(a.openingBalance)}</small>
+        {a.type === 'bank' && <span className="bank-chip" aria-hidden></span>}<div className="acct-meta" style={{ color: 'var(--muted)', fontSize: 12.5 }}>{meta.label}{a.note ? ' · ' + a.note : ''}</div>
+        <div className="num acct-bal" style={{ fontWeight: 800, fontSize: 20, marginTop: 10, color: bal < 0 ? 'var(--red)' : 'var(--ink)' }}>{money(bal)}</div>
+        <small className="acct-open" style={{ color: 'var(--muted)' }}>موجودی اولیه: {moneyShort(a.openingBalance)}</small>
       </div> })}
     </div>
     <div className="card card-pad"><div className="card-head"><div><h3>{sel === 'all' ? 'گردش همه حساب‌ها' : db.accounts.find((a: Account) => a.id === sel)?.name}</h3><p>آخرین تراکنش‌ها — برای فیلتر، روی کارت حساب کلیک کنید</p></div><button className="btn btn-ghost btn-sm" onClick={() => downloadCSV('ledger.csv', [['عنوان', 'شرح', 'تاریخ', 'مبلغ'], ...rows.map((r: any) => [r.title, r.sub, formatJalali(r.date), String(r.kind === 'income' ? r.amount : -r.amount)])])}><IconDownload /> خروجی گردش</button></div>

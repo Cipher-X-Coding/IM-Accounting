@@ -417,3 +417,58 @@ td .row-sub{overflow-wrap:anywhere}
 @media(max-width:760px){
   .qbtn{flex:1 1 calc(50% - 8px);justify-content:center;padding:8px 10px}
 }
+
+/* ================= CARD DESIGN V2 — کارت‌های سیستم ================= */
+/* بدنه کارت: عمق چندلایه + گرادیان عمودی بسیار ملایم */
+.card{border-radius:18px;border-color:#E6E9E6;background:linear-gradient(180deg,#FFFFFF,#FCFCFA);
+  box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.10)}
+.card:focus-within{border-color:#BFE3D3}
+.card:has(> .table-wrap){overflow:hidden}
+/* سربرگ کارت‌ها: نوار تأکیدی کنار عنوان — هویت یکدست همه پنل‌ها */
+.card-head h3{position:relative;padding-inline-start:13px}
+.card-head h3::before{content:'';position:absolute;inset-inline-start:0;top:.22em;height:.9em;width:3.5px;border-radius:99px;background:linear-gradient(180deg,#12B76A,#0E7C66)}
+.danger-zone .card-head h3::before{display:none}
+/* کارت‌های عددی KPI: هاله رنگی ملایم + چیپ آیکون برجسته + بج درصد تغییر */
+.kpi::before{content:'';position:absolute;inset-inline-end:-34px;top:-46px;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle,rgba(16,24,40,.055),transparent 70%);pointer-events:none}
+.kpis-dash .kpi:nth-child(1)::before{background:radial-gradient(circle,rgba(18,183,106,.15),transparent 70%)}
+.kpis-dash .kpi:nth-child(2)::before{background:radial-gradient(circle,rgba(240,68,56,.11),transparent 70%)}
+.kpis-dash .kpi:nth-child(3)::before{background:radial-gradient(circle,rgba(14,124,102,.14),transparent 70%)}
+.kpis-dash .kpi:nth-child(4)::before{background:radial-gradient(circle,rgba(247,144,9,.15),transparent 70%)}
+.kpi .ico{box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 5px rgba(16,24,40,.05),0 3px 8px -3px rgba(16,24,40,.28)}
+.kpi .label{font-weight:650;color:var(--ink2)}
+.delta{border-radius:99px;padding:1px 8px;font-size:11.5px;line-height:1.75}
+.delta.up{background:var(--green-bg)}
+.delta.down{background:var(--red-bg)}
+/* پنل اصلی داشبورد: هاله نور گوشه */
+.hero-fin::after{content:'';position:absolute;top:-80px;inset-inline-end:-70px;width:250px;height:250px;border-radius:50%;background:radial-gradient(circle,rgba(18,183,106,.10),transparent 68%);pointer-events:none}
+.hero-fin>*{position:relative;z-index:1}
+/* بلوک‌های آمار داخل کارت‌ها: ستون‌های جداشده با خط ظریف */
+.stat-mini{background:linear-gradient(180deg,#FAFBF9,#F3F6F3);border-color:#E3E8E3;border-radius:14px;padding:12px 8px}
+.stat-mini>div+div{border-inline-start:1px solid #E3E8E3}
+.stat-mini b{font-variant-numeric:tabular-nums}
+/* تگ و نوار پیشرفت */
+.tag{border-radius:99px;padding:2px 10px;background:#F2F5F3;border:1px solid var(--line2)}
+.progress{background:#EDF1EE;box-shadow:inset 0 1px 2px rgba(16,24,40,.07)}
+.progress>div{background:linear-gradient(90deg,#0E7C66,#2EE6A8);box-shadow:0 0 10px rgba(18,183,106,.35)}
+/* کارت مشتری: آواتار با حلقه و سایه */
+.client-card .top .avatar{box-shadow:0 0 0 2px #fff,0 5px 12px -5px rgba(16,24,40,.35)}
+/* ===== کارت حساب بانکی: ظاهر کارت بانکی واقعی ===== */
+.acct-card{position:relative;overflow:hidden}
+.acct-card>*{position:relative;z-index:1}
+.acct-card .acct-ico{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 14px -6px rgba(16,24,40,.35)}
+.acct-bank{background:linear-gradient(135deg,#0D1512 0%,#123B2F 55%,#0B6B4F 120%);border-color:rgba(255,255,255,.09);color:#fff}
+.acct-bank::before,.acct-bank::after{content:'';position:absolute;border-radius:50%;pointer-events:none}
+.acct-bank::before{width:200px;height:200px;top:-96px;inset-inline-end:-54px;background:rgba(46,230,168,.13)}
+.acct-bank::after{width:130px;height:130px;bottom:-66px;inset-inline-start:36px;background:rgba(255,255,255,.05)}
+.acct-bank:hover{box-shadow:0 18px 36px -16px rgba(11,107,79,.55)}
+.acct-bank h4{color:#fff}
+.acct-bank .acct-meta{color:#9FB3A8!important}
+.acct-bank .acct-bal{color:#fff!important}
+.acct-bank .acct-open{color:#9FB3A8!important}
+.acct-bank .icon-btn.plain{color:#B9C6BF}
+.acct-bank .icon-btn.plain:hover{color:#fff;background:rgba(255,255,255,.10)}
+.bank-chip{display:block;width:38px;height:27px;border-radius:6px;margin:10px 0 3px;background:linear-gradient(135deg,#F6D27A,#D9A93B);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),inset 0 0 0 4px rgba(255,255,255,.13),0 3px 8px -3px rgba(0,0,0,.45);position:relative}
+.bank-chip::after{content:'';position:absolute;inset:9px 0;border-top:1px solid rgba(0,0,0,.22);border-bottom:1px solid rgba(0,0,0,.22)}
+/* حالت خالی و دکمه‌های داخل کارت */
+.empty-icon{background:linear-gradient(145deg,#E7F4EF,#D2EEE1);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 18px -10px rgba(11,107,79,.45)}
+.btn-ghost:hover{border-color:#BFE3D3}
