@@ -683,7 +683,7 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
               {selMode && <span className="ir-tick" style={isSelectable(inv) ? undefined : { opacity: .35, pointerEvents: 'none' }} onClick={e => e.stopPropagation()}><Tick checked={selIds.includes(inv.id)} onChange={() => togglePick(inv)} label="" /></span>}<Avatar name={c?.name || (db.staff || []).find((s: Staff) => s.id === inv.staffId)?.name || '?'} size={36} />
               <span className="ir-main">
                 <span className="ir-title">{c?.name || (db.staff || []).find((s: Staff) => s.id === inv.staffId)?.name || '—'}<span className="ir-num num">{inv.number}</span></span>
-                <span className="ir-sub">{inv.title}{inv.projectId && projById[inv.projectId] ? ' · ' + projById[inv.projectId].name : ''}{inv.recurring && <span className="ir-recur">تکرار ماهانه</span>}{inv.kind === 'expense' && <span className="tag" style={{ background: 'var(--red-bg)', color: 'var(--red)', marginInlineStart: 6 }}>هزینه‌ای</span>}</span>
+                <span className="ir-sub">{inv.title}{inv.projectId && projById[inv.projectId] ? ' · ' + projById[inv.projectId].name : ''}{inv.recurring && <span className="ir-recur">تکرار ماهانه</span>}{inv.kind === 'expense' && <span className="tag" style={{ background: 'var(--red-bg)', color: 'var(--red)', marginInlineStart: 6 }}>هزینه‌ای</span>}{(inv.sourceProjectId || inv.projectId) && inv.kind === 'expense' && projById[inv.sourceProjectId || inv.projectId || ''] ? ' · از پروژه ' + projById[inv.sourceProjectId || inv.projectId || ''].name : ''}</span>
               </span>
               <span className="ir-amt">
                 <span className={`ir-amount num${inv.kind === 'expense' ? ' amt-out' : ''}`}>{inv.kind === 'expense' ? '− ' : ''}{moneyShort(total)}</span>
@@ -905,7 +905,7 @@ function ProjectsPage({ db, clientById, onNew, onEdit, onDelete }: any) {
         const invs = db.invoices.filter((i: Invoice) => i.projectId === p.id && i.status !== 'cancelled')
         const incInvs = invs.filter((i: Invoice) => i.kind !== 'expense')
         const invoiced = incInvs.reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0); const paid = incInvs.reduce((s: number, i: Invoice) => s + invoicePaid(i), 0)
-        const directExp = db.expenses.filter((e: Expense) => e.projectId === p.id || (e.invoiceId && invs.some((i: Invoice) => i.id === e.invoiceId))).reduce((s: number, e: Expense) => s + e.amount, 0) + invs.filter((i: Invoice) => i.kind === 'expense').reduce((s: number, i: Invoice) => s + invoicePaid(i), 0)
+        const directExp = db.expenses.filter((e: Expense) => e.projectId === p.id || (e.invoiceId && invs.some((i: Invoice) => i.id === e.invoiceId))).reduce((s: number, e: Expense) => s + e.amount, 0)
         const projProfit = paid - directExp
         const projMargin = paid > 0 ? Math.round((projProfit / paid) * 100) : null
         const marginTarget = db.settings.targetMargin || 0
@@ -1181,7 +1181,7 @@ function ReportsPage({ db, clientById, series, toast }: any) {
   const maxCat = Math.max(1, ...expByCat.map(c => c[1]))
   const byProject = useMemo(() => db.projects.map((pr: Project) => {
     const revenue = db.invoices.filter((i: Invoice) => i.projectId === pr.id && i.status !== 'cancelled' && i.status !== 'draft' && i.kind !== 'expense' && inPeriod(i.issueDate)).reduce((s2: number, i: Invoice) => s2 + invoiceTotal(i), 0)
-    const exp = db.expenses.filter((x: Expense) => (x.projectId === pr.id || (x.invoiceId && db.invoices.some((i: Invoice) => i.id === x.invoiceId && i.projectId === pr.id))) && inPeriod(x.date)).reduce((s2: number, x: Expense) => s2 + x.amount, 0) + db.invoices.filter((i: Invoice) => i.kind === 'expense' && i.projectId === pr.id && i.status !== 'cancelled').reduce((s2: number, i: Invoice) => s2 + i.payments.filter((p: any) => inPeriod(p.date)).reduce((a: number, p: any) => a + p.amount, 0), 0)
+    const exp = db.expenses.filter((x: Expense) => (x.projectId === pr.id || (x.invoiceId && db.invoices.some((i: Invoice) => i.id === x.invoiceId && i.projectId === pr.id))) && inPeriod(x.date)).reduce((s2: number, x: Expense) => s2 + x.amount, 0)
     return { id: pr.id, name: pr.name, client: clientById[pr.clientId]?.name || '', revenue, exp, profit: revenue - exp, margin: revenue > 0 ? Math.round(((revenue - exp) / revenue) * 100) : null }
   }).filter(x => x.revenue > 0 || x.exp > 0).sort((a, b) => b.revenue - a.revenue), [db, period])
   const byClient = useMemo(() => db.clients.map((c: Client) => {
@@ -1509,7 +1509,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
   const steps = ['مشتری', 'خدمات و مبلغ', 'سررسید و صدور']
   const [number, setNumber] = useState(inv?.number || nextInvoiceNumber(db))
   const [clientId, setClientId] = useState(inv?.clientId || db.clients[0]?.id || '')
-  const [projectId, setProjectId] = useState(inv?.projectId || '')
+  const [projectId, setProjectId] = useState(inv?.sourceProjectId || inv?.projectId || '')
   const [title, setTitle] = useState(inv?.title || '')
   const [issueDate, setIssueDate] = useState(inv?.issueDate || todayISO())
   const [dueDate, setDueDate] = useState(inv?.dueDate || offsetISO(14))
@@ -1530,7 +1530,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
   const save = () => {
     if (!clientId) return toast('ابتدا مشتری را انتخاب کنید', 'err')
     if (!validItems.length) return toast('حداقل یک ردیف خدمت با مبلغ وارد کنید', 'err')
-    onSave({ id: inv?.id || uid(), number: number || nextInvoiceNumber(db), clientId, projectId: projectId || undefined, title: title || validItems[0].desc, items: validItems, discountPct, taxRate, status, issueDate, dueDate, kind, notes, payments: inv?.payments || [], recurring: recurring || undefined, recurNextDate: recurring ? (inv?.recurring && inv?.recurNextDate ? inv.recurNextDate : addMonthsISO(issueDate, 1)) : undefined, createdAt: inv?.createdAt || todayISO() } as Invoice)
+    onSave({ id: inv?.id || uid(), number: number || nextInvoiceNumber(db), clientId, projectId: kind === 'expense' ? undefined : (projectId || undefined), sourceProjectId: kind === 'expense' ? (projectId || undefined) : undefined, title: title || validItems[0].desc, items: validItems, discountPct, taxRate, status, issueDate, dueDate, kind, notes, payments: inv?.payments || [], recurring: recurring || undefined, recurNextDate: recurring ? (inv?.recurring && inv?.recurNextDate ? inv.recurNextDate : addMonthsISO(issueDate, 1)) : undefined, createdAt: inv?.createdAt || todayISO() } as Invoice)
   }
   const next = () => {
     if (step === 0 && !clientId) return toast('ابتدا مشتری را انتخاب کنید', 'err')
@@ -1611,7 +1611,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
         </div>
       </Field>
       <div className="form-grid" style={{ marginTop: 14 }}>
-        <Field label="پروژه مرتبط (اختیاری)"><Select value={projectId} onChange={setProjectId} placeholder="بدون پروژه" options={[{ value: '', label: 'بدون پروژه' }, ...clientProjects.map((pr: Project) => ({ value: pr.id, label: pr.name }))]} /></Field>
+        <Field label={kind === 'expense' ? 'تأمین از پروژه (اختیاری)' : 'پروژه مرتبط (اختیاری)'} hint={kind === 'expense' ? 'فقط برای یادداشت روی فاکتور؛ در حساب‌های پروژه نمی‌نشیند' : undefined}><Select value={projectId} onChange={setProjectId} placeholder={kind === 'expense' ? 'بدون پروژه مشخص' : 'بدون پروژه'} options={[{ value: '', label: 'بدون پروژه' }, ...clientProjects.map((pr: Project) => ({ value: pr.id, label: pr.name }))]} /></Field>
         <Field label="عنوان فاکتور" hint="خالی بماند تا از شرح اولین خدمت پر شود"><input className="input" placeholder="مثلاً صورتحساب مرحله دوم پروژه" value={title} onChange={e => setTitle(e.target.value)} /></Field>
         <Field label="تاریخ صدور"><JalaliDatePicker value={issueDate} onChange={setIssueDate} /></Field>
         <Field label="وضعیت فاکتور"><Select value={status} onChange={v => setStatus(v as any)} options={[{ value: 'draft', label: 'پیش‌نویس', sub: kind === 'expense' ? 'هنوز ثبت نهایی نشده' : 'هنوز برای مشتری ارسال نشده' }, { value: 'sent', label: 'ارسال‌شده', sub: kind === 'expense' ? 'منتظر پرداخت ما' : 'منتظر پرداخت مشتری' }, ...(inv?.status === 'partial' ? [{ value: 'partial', label: 'پرداخت جزئی شده' }] : []), { value: 'paid', label: 'پرداخت‌شده کامل' }, { value: 'cancelled', label: 'ابطال‌شده' }]} /></Field>
@@ -1636,6 +1636,8 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
 function InvoiceView({ db, inv, client, project, onClose, onPay, onEdit, onDelete }: any) {
   const st = effectiveStatus(inv); const sub = invoiceSubtotal(inv); const disc = invoiceDiscountAmt(inv); const tax = invoiceTaxAmt(inv); const total = invoiceTotal(inv); const paid = invoicePaid(inv); const rem = invoiceRemaining(inv)
   const isExp = inv.kind === 'expense'
+  const sourceProj = db.projects.find((pr: Project) => pr.id === (inv.sourceProjectId || inv.projectId))
+  const sourceClient = sourceProj ? db.clients.find((c: Client) => c.id === sourceProj.clientId) : undefined
   const s = db.settings
   return <Modal open onClose={onClose} title={`فاکتور ${inv.number}`} subtitle={inv.title} wide>
     <div className="doc" id="invoice-doc">
@@ -1646,7 +1648,7 @@ function InvoiceView({ db, inv, client, project, onClose, onPay, onEdit, onDelet
       </div>
       <div className="doc-meta">
         <div className="box"><small>{isExp ? 'پرداخت به' : 'صورتحساب برای'}</small><b>{client?.name || (db.staff || []).find((s: Staff) => s.id === inv.staffId)?.name || '—'}</b><div style={{ fontSize: 13, color: 'var(--ink2)', marginTop: 3 }}>{client?.phone}{client?.email ? ' · ' + client.email : ''}<br />{client?.address || ''}</div></div>
-        <div className="box"><small>جزئیات فاکتور</small><div style={{ fontSize: 13.5, lineHeight: 2 }}>تاریخ صدور: <b>{formatJalali(inv.issueDate)}</b><br />مهلت پرداخت: <b>{formatJalali(inv.dueDate)}</b> ({relDayLabel(inv.dueDate)}){project && <><br />پروژه: <b>{project.name}</b></>}</div></div>
+        <div className="box"><small>جزئیات فاکتور</small><div style={{ fontSize: 13.5, lineHeight: 2 }}>تاریخ صدور: <b>{formatJalali(inv.issueDate)}</b><br />مهلت پرداخت: <b>{formatJalali(inv.dueDate)}</b> ({relDayLabel(inv.dueDate)}){isExp ? (sourceProj && <><br />تأمین از پروژه: <b>{sourceProj.name}{sourceClient ? ` (${sourceClient.name})` : ''}</b></>) : (project && <><br />پروژه: <b>{project.name}</b></>)}</div></div>
       </div>
       <div className="table-wrap"><table><thead><tr><th>#</th><th>شرح خدمت</th><th>تعداد</th><th>نرخ واحد</th><th>مبلغ</th></tr></thead><tbody>
         {inv.items.map((it: any, i: number) => <tr key={it.id}><td>{faNum(i + 1)}</td><td className="row-main">{it.desc}</td><td className="num">{faNum(it.qty)}</td><td className="num">{money(it.rate)}</td><td className="num">{money(it.qty * it.rate)}</td></tr>)}
@@ -1737,7 +1739,7 @@ function ExpenseFormModal({ db, exp, onClose, onSave, onDelete, onCreateInvoice 
   const staffObj = (db.staff || []).find((s: Staff) => s.id === staffId)
   const openCreate = () => { setCTitle(title.trim()); setCAmount(amount); setCDue(date); setCClientId(db.clients[0]?.id || ''); setShowCreate(true) }
   const createInvoice = () => {
-    const inv: Invoice = { id: uid(), number: nextInvoiceNumber(db), clientId: staffId ? '' : cClientId, staffId: staffId || undefined, projectId: projectId || undefined, title: cTitle.trim() || title.trim() || category, kind: 'expense', items: [{ id: uid(), desc: cTitle.trim() || title.trim() || category, qty: 1, rate: cAmount }], discountPct: 0, taxRate: 0, status: 'paid', issueDate: date, dueDate: cDue, notes: '', payments: [], createdAt: todayISO() }
+    const inv: Invoice = { id: uid(), number: nextInvoiceNumber(db), clientId: staffId ? '' : cClientId, staffId: staffId || undefined, sourceProjectId: projectId || undefined, title: cTitle.trim() || title.trim() || category, kind: 'expense', items: [{ id: uid(), desc: cTitle.trim() || title.trim() || category, qty: 1, rate: cAmount }], discountPct: 0, taxRate: 0, status: 'paid', issueDate: date, dueDate: cDue, notes: '', payments: [], createdAt: todayISO() }
     onCreateInvoice?.(inv); setInvoiceId(inv.id); setShowCreate(false)
   }
   return <Modal open onClose={onClose} title={exp ? 'ویرایش هزینه' : 'ثبت هزینه جدید'} subtitle="چهار قدم ساده — عنوان، مبلغ، پرداخت، فاکتور مرتبط">
@@ -1767,7 +1769,7 @@ function ExpenseFormModal({ db, exp, onClose, onSave, onDelete, onCreateInvoice 
       <div className="grid2">
         <Field label="تاریخ پرداخت" req><JalaliDatePicker value={date} onChange={setDate} /></Field>
         <Field label="پرداخت از حساب" req><Select value={accountId} onChange={setAccountId} options={db.accounts.map((a: Account) => ({ value: a.id, label: a.name, sub: `موجودی ${moneyShort(accountBalance(db, a.id))}` }))} /></Field>
-        <Field label="پروژه مرتبط (اختیاری)"><Select value={projectId} onChange={setProjectId} placeholder="هزینه عمومی دفتر" options={[{ value: '', label: 'هزینه عمومی دفتر' }, ...db.projects.map((pr: Project) => ({ value: pr.id, label: pr.name }))]} /></Field>
+        <Field label="پروژه تأمین‌کننده هزینه (اختیاری)" hint="هزینه از بودجه این پروژه تأمین می‌شود"><Select value={projectId} onChange={setProjectId} placeholder="هزینه عمومی دفتر" options={[{ value: '', label: 'هزینه عمومی دفتر' }, ...db.projects.map((pr: Project) => ({ value: pr.id, label: pr.name }))]} /></Field>
         <Field label="پرداخت به نیروی مجموعه"><Select value={staffId} onChange={setStaffId} placeholder="بدون نیروی مشخص" options={[{ value: '', label: 'بدون نیروی مشخص' }, ...(db.staff || []).map((s: Staff) => ({ value: s.id, label: s.name, sub: s.role || undefined }))]} /></Field>
         <Field label="روش پرداخت"><Select value={method} onChange={setMethod} options={['انتقال بانکی', 'کارتخوان', 'نقد', 'چک'].map(m => ({ value: m, label: m }))} /></Field>
         <div style={{ paddingTop: 24 }}><Tick checked={recurring} onChange={setRecurring} label="هزینه تکرارشونده" desc="حقوق، اجاره و اشتراک‌های ماهانه" /></div>
@@ -1777,10 +1779,11 @@ function ExpenseFormModal({ db, exp, onClose, onSave, onDelete, onCreateInvoice 
     {step === 3 && <div className="step-panel" key="s3">
       <h4 className="step-title">این هزینه مربوط به کدام فاکتور است؟</h4>
       <p className="step-sub">انتخاب فاکتور الزامی است؛ اگر برای این هزینه فاکتوری ندارید، همین‌جا بسازید تا خودش ثبت و به هزینه وصل شود — دیگر لازم نیست جدا فاکتور بزنید.</p>
-      <Field label="فاکتور هزینه مرتبط" req hint={expInvoices.length === 0 ? 'هنوز فاکتور هزینه‌ای نیست؛ با دکمه زیر بسازید' : undefined}><Select searchable value={invoiceId} onChange={setInvoiceId} placeholder="انتخاب فاکتور هزینه…" options={expInvoices.map((i: Invoice) => ({ value: i.id, label: `${i.number} · ${db.clients.find((c: Client) => c.id === i.clientId)?.name || (db.staff || []).find((s: Staff) => s.id === i.staffId)?.name || '—'}`, sub: moneyShort(invoiceTotal(i)) }))} /></Field>
+      <Field label="فاکتور هزینه مرتبط" req hint={expInvoices.length === 0 ? 'هنوز فاکتور هزینه‌ای نیست؛ با دکمه زیر بسازید' : undefined}><Select searchable value={invoiceId} onChange={setInvoiceId} placeholder="انتخاب فاکتور هزینه…" options={expInvoices.map((i: Invoice) => ({ value: i.id, label: `${i.number} · ${db.clients.find((c: Client) => c.id === i.clientId)?.name || (db.staff || []).find((s: Staff) => s.id === i.staffId)?.name || '—'}${(i.sourceProjectId || i.projectId) && db.projects.find((pr: Project) => pr.id === (i.sourceProjectId || i.projectId)) ? ' · از پروژه ' + db.projects.find((pr: Project) => pr.id === (i.sourceProjectId || i.projectId))?.name : ''}`, sub: moneyShort(invoiceTotal(i)) }))} /></Field>
       {!showCreate ? <button type="button" className="btn btn-ghost btn-sm" onClick={openCreate}><IconPlus width={15} height={15} /> ساخت فاکتور هزینه جدید</button> :
       <div className="review-box" style={{ marginTop: 14 }}>
         <div className="r"><span>نوع</span><b style={{ color: 'var(--red)' }}>فاکتور هزینه (پرداختنی)</b></div>
+        {projectId && <div className="r"><span>تأمین از پروژه</span><b>{db.projects.find((pr: Project) => pr.id === projectId)?.name || ''}{db.clients.find((c: Client) => c.id === db.projects.find((pr: Project) => pr.id === projectId)?.clientId) ? ` (${db.clients.find((c: Client) => c.id === db.projects.find((pr: Project) => pr.id === projectId)?.clientId)?.name})` : ''}</b></div>}
         <Field label="شرح فاکتور"><input className="input" value={cTitle} onChange={e => setCTitle(e.target.value)} placeholder="مثلاً حقوق مدیر محتوا" /></Field>
         <Field label="مبلغ فاکتور (تومان)" req>{moneyField(cAmount, setCAmount)}</Field>
         {staffId ? <div className="r"><span>طرف حساب</span><b>نیروی مجموعه — {staffObj?.name || ''}</b></div> : <Field label="طرف حساب" req hint="مشتری یا پیمانکار این هزینه"><Select searchable value={cClientId} onChange={setCClientId} placeholder="انتخاب طرف حساب…" options={db.clients.map((c: Client) => ({ value: c.id, label: c.name }))} /></Field>}

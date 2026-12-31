@@ -9,7 +9,7 @@ export interface InvoiceItem { id: string; desc: string; qty: number; rate: numb
 export interface Payment { id: string; date: string; amount: number; accountId: string; method: string }
 export interface Invoice {
   id: string; number: string; clientId: string; projectId?: string; title: string
-  items: InvoiceItem[]; discountPct: number; taxRate: number; status: InvoiceStatus; staffId?: string
+  items: InvoiceItem[]; discountPct: number; taxRate: number; status: InvoiceStatus; staffId?: string; sourceProjectId?: string
   issueDate: string; dueDate: string; notes?: string; payments: Payment[]; createdAt: string
   recurring?: boolean; recurNextDate?: string; kind?: 'income' | 'expense'
 }

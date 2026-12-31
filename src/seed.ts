@@ -88,7 +88,7 @@ export function seedDB(): DB {
   projects.forEach((p: any) => { if (!p.startDate) p.startDate = p.createdAt })
   const demoProj = projects[1] || projects[0]
   if (demoProj) {
-    invoices.push({ id: uid(), number: `INV-1404-${String(invoices.length + 1).padStart(3, '0')}`, clientId: demoProj.clientId, projectId: demoProj.id, title: 'هزینه برون‌سپاری تولید محتوا', kind: 'expense', items: [{ id: uid(), desc: 'تولید محتوای متنی — برون‌سپاری به فریلنسر', qty: 1, rate: 6_000_000 }], discountPct: 0, taxRate: 0, status: 'partial', issueDate: offsetISO(-20), dueDate: offsetISO(4), notes: 'پرداخت دوم بعد از تحویل نهایی محتوا', payments: [{ id: uid(), date: offsetISO(-5), amount: 2_000_000, accountId: accBank, method: 'انتقال بانکی' }], createdAt: offsetISO(-20) } as any)
+    invoices.push({ id: uid(), number: `INV-1404-${String(invoices.length + 1).padStart(3, '0')}`, clientId: demoProj.clientId, sourceProjectId: demoProj.id, title: 'هزینه برون‌سپاری تولید محتوا', kind: 'expense', items: [{ id: uid(), desc: 'تولید محتوای متنی — برون‌سپاری به فریلنسر', qty: 1, rate: 6_000_000 }], discountPct: 0, taxRate: 0, status: 'partial', issueDate: offsetISO(-20), dueDate: offsetISO(4), notes: 'پرداخت دوم بعد از تحویل نهایی محتوا', payments: [{ id: uid(), date: offsetISO(-5), amount: 2_000_000, accountId: accBank, method: 'انتقال بانکی' }], createdAt: offsetISO(-20) } as any)
   }
   const staffList = [
     { id: uid(), name: 'علی کریمی', role: 'طراح رابط کاربری', phone: '0912 111 2233', monthlySalary: 18_000_000, createdAt: offsetISO(-300) },
@@ -96,7 +96,7 @@ export function seedDB(): DB {
     { id: uid(), name: 'رضا احمدی', role: 'پشتیبانی فنی', phone: '0919 777 8899', monthlySalary: 9_500_000, createdAt: offsetISO(-90) },
   ]
   if (demoProj && staffList[1]) {
-    const salInv = { id: uid(), number: `INV-1404-${String(invoices.length + 1).padStart(3, '0')}`, clientId: '', staffId: staffList[1].id, projectId: demoProj.id, title: 'حقوق مدیر محتوا', kind: 'expense' as const, items: [{ id: uid(), desc: 'حقوق ماهانه مدیر محتوا', qty: 1, rate: 12_000_000 }], discountPct: 0, taxRate: 0, status: 'paid' as const, issueDate: offsetISO(-12), dueDate: offsetISO(-12), notes: '', payments: [] as any[], createdAt: offsetISO(-12) } as any
+    const salInv = { id: uid(), number: `INV-1404-${String(invoices.length + 1).padStart(3, '0')}`, clientId: '', staffId: staffList[1].id, sourceProjectId: demoProj.id, title: 'حقوق مدیر محتوا', kind: 'expense' as const, items: [{ id: uid(), desc: 'حقوق ماهانه مدیر محتوا', qty: 1, rate: 12_000_000 }], discountPct: 0, taxRate: 0, status: 'paid' as const, issueDate: offsetISO(-12), dueDate: offsetISO(-12), notes: '', payments: [] as any[], createdAt: offsetISO(-12) } as any
     invoices.push(salInv)
     expenses.push({ id: uid(), title: 'حقوق مدیر محتوا', category: 'حقوق و دستمزد', amount: 12_000_000, date: offsetISO(-12), accountId: accBank, method: 'انتقال بانکی', staffId: staffList[1].id, invoiceId: salInv.id, projectId: demoProj.id, notes: '', createdAt: offsetISO(-12) } as any)
   }
