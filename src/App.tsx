@@ -389,36 +389,6 @@ function Dashboard(props: any) {
       </div>
     </div>
 
-    <div className="dash-grid2">
-      <div className="card card-pad">
-        <div className="card-head"><div><h3>نیازمند پیگیری</h3><p>فاکتورهای سررسید گذشته</p></div>{overdueAmt > 0 && <Badge tone="red">{moneyShort(overdueAmt)}</Badge>}</div>
-        {overdue.length === 0 ? <Empty title="همه‌چیز به‌روزرسانی شده" desc="فاکتور سررسید گذشته‌ای ندارید. آفرین!" /> : overdue.slice(0, 5).map((inv: Invoice) => { const c = clientById[inv.clientId]; return <div className="list-row" key={inv.id}>
-          <Avatar name={c?.company || c?.name || '?'} size={36} />
-          <div className="grow"><div className="t">{c?.company || c?.name}</div><div className="s">{inv.number} · سررسید {formatJalali(inv.dueDate, false)} ({relDayLabel(inv.dueDate)})</div></div>
-          <b className="num">{moneyShort(invoiceRemaining(inv))}</b>
-          <button className="btn btn-accent btn-sm" onClick={() => onPayInvoice(inv.id)}>دریافت</button>
-        </div> })}
-        {overdue.length > 0 && <button className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => onGo('invoices')}>مشاهده همه فاکتورها</button>}
-      </div>
-      <div className="card card-pad">
-        <div className="card-head"><div><h3>آخرین تراکنش‌ها</h3><p>گردش حساب‌های شما</p></div><button className="btn btn-ghost btn-sm" style={{ marginInlineStart: 'auto' }} onClick={() => onGo('expenses')}>گردش کامل</button></div>
-        {ledger.slice(0, 7).map((r: any) => <div className="list-row" key={r.id}>
-          <span className="ico" style={{ width: 34, height: 34, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: r.kind === 'income' ? 'var(--green-bg)' : 'var(--red-bg)', color: r.kind === 'income' ? 'var(--green)' : 'var(--red)' }}>{r.kind === 'income' ? <IconArrowDown width={16} height={16} /> : <IconArrowUp width={16} height={16} />}</span>
-          <div className="grow"><div className="t">{r.title}</div><div className="s">{r.sub} · {formatJalali(r.date, false)}</div></div>
-          <b className="num" style={{ color: r.kind === 'income' ? 'var(--green)' : 'var(--red)' }}>{r.amount === 0 ? 'انتقال داخلی' : (r.kind === 'income' ? '+' : '−') + ' ' + moneyShort(r.amount)}</b>
-        </div>)}
-      </div>
-      <div className="card card-pad">
-        <div className="card-head"><div><h3>پروژه‌های در جریان</h3><p>{faNum(activeProjects.length)} پروژه فعال</p></div></div>
-        {activeProjects.slice(0, 5).map((p: Project) => <div key={p.id} style={{ padding: '8px 0', borderBottom: '1px solid #F0F1F0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b style={{ fontSize: 13.5 }}>{p.name}</b><span className="num" style={{ fontSize: 12.5, color: 'var(--muted)' }}>{faNum(p.progress)}%</span></div>
-          <div className="progress" style={{ margin: '7px 0 5px' }}><div style={{ width: p.progress + '%' }} /></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)' }}><span>{clientById[p.clientId]?.company || ''}</span><span>مهلت: {formatJalali(p.deadline, false)} · {relDayLabel(p.deadline)}</span></div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)', marginTop: 2 }}><span>بودجه: {moneyShort(p.budget)}</span><span>فاکتور‌شده: {moneyShort(db.invoices.filter((i: Invoice) => i.projectId === p.id && i.status !== 'cancelled').reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0))}</span></div>
-        </div>)}
-        <button className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => onGo('projects')}>همه پروژه‌ها</button>
-      </div>
-    </div>
   </>
 }
 
