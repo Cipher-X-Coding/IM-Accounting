@@ -245,6 +245,7 @@ function Delta({ cur, prev, invert }: { cur: number; prev: number; invert?: bool
 }
 function Dashboard(props: any) {
   const { db, series, curIncome, prevIncome, curExpense, prevExpense, outstanding, overdueAmt, overdueCount, ledger, clientById, onNewInvoice, onNewExpense, onNewClient, onTransfer, onViewInvoice, onPayInvoice, onGo, onViewClient } = props
+  const [cfMode, setCfMode] = useState<'flow' | 'profit'>('flow')
   const maxV = Math.max(1, ...series.map((s: any) => Math.max(s.income, s.expense)))
   const cats = useMemo(() => {
     const m = new Map<string, number>(); db.expenses.forEach((e: Expense) => m.set(e.category, (m.get(e.category) || 0) + e.amount))
@@ -335,16 +336,40 @@ function Dashboard(props: any) {
 
     <div className="dash-grid">
       <div className="card card-pad">
-        <div className="card-head"><div><h3>جریان نقدی — 6 ماه اخیر</h3><p>دریافت‌ها در برابر پرداخت‌ها (تومان)</p></div><div style={{ marginInlineStart: 'auto' }} className="legend"><span><i style={{ background: '#0E7C66' }} />دریافت</span><span><i style={{ background: '#F04438' }} />پرداخت</span></div></div>
-        <div className="bar-row">
-          {series.map((s: any) => <div className="bar-col" key={s.key} title={`${s.label}\nدریافت: ${money(s.income)}\nپرداخت: ${money(s.expense)}`}>
-            <div className="bar-pair"><div className="bar" style={{ height: `${Math.max(2, (s.income / maxV) * 100)}%`, width: 16, background: '#0E7C66' }} /><div className="bar" style={{ height: `${Math.max(2, (s.expense / maxV) * 100)}%`, width: 16, background: '#FECDC2' }} /></div><small>{s.short}</small>
-          </div>)}
+        <div className="card-head">
+          <div><h3>جریان نقدی — 6 ماه اخیر</h3><p>دریافت‌ها در برابر پرداخت‌ها (تومان) · ماه جاری پررنگ‌تر است</p></div>
+          <div className="cf-tabs" style={{ marginInlineStart: 'auto' }}>
+            <button className={cfMode === 'flow' ? 'active' : ''} onClick={() => setCfMode('flow')}>دریافت و پرداخت</button>
+            <button className={cfMode === 'profit' ? 'active' : ''} onClick={() => setCfMode('profit')}>سود خالص ماه</button>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: 18, marginTop: 14, fontSize: 13, color: 'var(--muted)', flexWrap: 'wrap' }}>
-          <span>مجموع دریافت 6 ماه: <b style={{ color: 'var(--ink)' }}>{moneyShort(series.reduce((a: number, s: any) => a + s.income, 0))}</b></span>
-          <span>مجموع پرداخت: <b style={{ color: 'var(--ink)' }}>{moneyShort(series.reduce((a: number, s: any) => a + s.expense, 0))}</b></span>
-          <button className="btn btn-ghost btn-sm" style={{ marginInlineStart: 'auto' }} onClick={() => onGo('reports')}><IconChart /> گزارش کامل</button>
+        <div className="cf-chart" key={cfMode}>
+          <div className="cf-grid"><i style={{ top: '0%' }} /><i style={{ top: '50%' }} /></div>
+          {cfMode === 'flow' ? (
+            <div className="cf-bars">
+              {series.map((s: any) => <div className="cf-col" key={s.key} title={`${s.label}\nدریافت: ${money(s.income)}\nپرداخت: ${money(s.expense)}\nسود ماه: ${money(s.profit)}`}>
+                <div className="cf-bar" style={{ height: `${Math.max(3, (s.income / maxV) * 100)}%`, width: 17, background: 'linear-gradient(180deg,#12B76A,#0E7C66)', opacity: s.key === mk ? 1 : .78 }} />
+                <div className="cf-bar" style={{ height: `${Math.max(3, (s.expense / maxV) * 100)}%`, width: 17, background: 'linear-gradient(180deg,#F97066,#F04438)', opacity: s.key === mk ? 1 : .72 }} />
+              </div>)}
+            </div>
+          ) : (
+            <div className="cf-bars">
+              {series.map((s: any) => <div className="cf-col" key={s.key} title={`${s.label}\nسود خالص: ${money(s.profit)}\nدریافت: ${money(s.income)} · پرداخت: ${money(s.expense)}`}>
+                <div className="cf-bar" style={{ height: `${Math.max(4, (Math.abs(s.profit) / maxProfitAbs) * 100)}%`, width: 26, background: s.profit >= 0 ? 'linear-gradient(180deg,#12B76A,#0E7C66)' : 'linear-gradient(180deg,#F97066,#F04438)', opacity: s.key === mk ? 1 : .65 }} />
+              </div>)}
+            </div>
+          )}
+          <div className="cf-labels">{series.map((s: any) => <span key={s.key} className={s.key === mk ? 'cur' : ''}>{s.short}</span>)}</div>
+        </div>
+        <div className="stat-mini cf-summary">
+          <div><small><span className="dot" style={{ background: '#0E7C66' }} /> مجموع دریافت 6 ماه</small><b>{moneyShort(series.reduce((a: number, s: any) => a + s.income, 0))}</b></div>
+          <div><small><span className="dot" style={{ background: '#F04438' }} /> مجموع پرداخت 6 ماه</small><b>{moneyShort(series.reduce((a: number, s: any) => a + s.expense, 0))}</b></div>
+          <div><small><span className="dot" style={{ background: '#111827' }} /> سود تجمعی 6 ماه</small><b style={{ color: series.reduce((a: number, s: any) => a + s.profit, 0) >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(series.reduce((a: number, s: any) => a + s.profit, 0))}</b></div>
+        </div>
+        <div className="cf-insight">
+          <span>بهترین دریافت: <b>{series.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null)?.label}</b>{series.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null) ? ` · ${moneyShort(series.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null).income)}` : ''}</span>
+          <span>بیشترین پرداخت: <b>{series.reduce((b: any, s: any) => (!b || s.expense > b.expense) ? s : b, null)?.label}</b></span>
+          <button className="btn btn-ghost btn-sm" style={{ marginInlineStart: 'auto' }} onClick={() => onGo('reports')}><IconChart width={14} height={14} /> گزارش کامل</button>
         </div>
       </div>
       <div className="card card-pad">
