@@ -776,18 +776,24 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
     if (e.pointerType !== 'mouse') return
     const el = railRef.current; if (!el) return
     if (animRef.current) cancelAnimationFrame(animRef.current)
-    dragRef.current = { down: true, startX: e.clientX, startL: el.scrollLeft, moved: false }
+    const d = dragRef.current
+    d.down = true; d.startX = e.clientX; d.startL = el.scrollLeft; d.moved = false
     el.classList.add('dragging')
-    try { el.setPointerCapture(e.pointerId) } catch { /* noop */ }
+    const move = (ev: any) => {
+      const dx = ev.clientX - d.startX
+      if (Math.abs(dx) > 6) d.moved = true
+      el.scrollLeft = d.startL - dx
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      d.down = false
+      el.classList.remove('dragging')
+      settleToNearest()
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
   }
-  const onPointerMove = (e: any) => {
-    const d = dragRef.current; if (!d.down) return
-    const el = railRef.current; if (!el) return
-    const dx = e.clientX - d.startX
-    if (Math.abs(dx) > 6) d.moved = true
-    el.scrollLeft = d.startL - dx
-  }
-  const onPointerUp = () => { const wasDrag = dragRef.current.down; dragRef.current.down = false; railRef.current?.classList.remove('dragging'); if (wasDrag) settleToNearest() }
   const animateToCard = (idx: number) => {
     const el = railRef.current; if (!el) return
     const child = el.children[idx] as HTMLElement | undefined; if (!child) return
@@ -819,7 +825,7 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
     const waves = <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M7 9.8a3.4 3.4 0 0 1 0 4.4" /><path d="M10 7.2a7 7 0 0 1 0 9.6" /><path d="M13 4.6a10.6 10.6 0 0 1 0 14.8" /></svg>
 return <>
     <div className="toolbar"><span className="acct-hint">کارت‌ها را بکشید یا روی هر کارت بزنید؛ گردش همان حساب زیرش می‌آید</span><div className="spacer" /><button className="btn btn-ghost" onClick={onTransfer}><IconSwap /> انتقال وجه</button><button className="btn btn-accent" onClick={onNew}><IconPlus /> حساب جدید</button></div>
-    <div className="acct-rail" ref={railRef} onScroll={onRailScroll} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onTouchStart={() => { if (animRef.current) cancelAnimationFrame(animRef.current) }} onClickCapture={(e: any) => { if (dragRef.current.moved) { e.preventDefault(); e.stopPropagation(); dragRef.current.moved = false } }}>
+    <div className="acct-rail" ref={railRef} onScroll={onRailScroll} onPointerDown={onPointerDown} onTouchStart={() => { if (animRef.current) cancelAnimationFrame(animRef.current) }} onClickCapture={(e: any) => { if (dragRef.current.moved) { e.preventDefault(); e.stopPropagation(); dragRef.current.moved = false } }}>
       <button type="button" className={`acct-bank-card dark ${sel === 'all' ? 'sel' : ''}`} onClick={() => { setSel('all'); animateToCard(0) }}>
         <span className="acct-wm"><IconWallet /></span>
         <span className="ab-top"><span className="ab-ico"><IconWallet /></span><span className="ab-type">مجموع موجودی</span></span>
