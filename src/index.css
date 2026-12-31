@@ -755,8 +755,6 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 /* ===== صفحه فاکتورها: خلاصه بالا، شمارنده تب‌ها، لیست خلاصه، فوتر ===== */
 .inv-page{width:100%;min-width:0}
 .inv-page .card{min-width:0}
-.inv-page .toolbar{row-gap:10px}
-.inv-page .searchbox{flex:1 1 180px;min-width:0}
 .inv-sum{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:16px}
 .inv-sum .stat{padding:16px 18px;min-width:0}
 .inv-sum .stat+.stat{border-inline-start:1px solid var(--line2)}
@@ -821,10 +819,7 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 @media(max-width:640px){
   /* تولبار: فیلترها کنار هم، جستجو تمام‌عرض، دکمه‌ها نیم‌عرض */
   .inv-page .inv-fsel{flex:1 1 calc(50% - 5px);width:auto}
-  .inv-page .searchbox{flex:1 1 100%}
   .inv-page .inv-sort{flex:1 1 calc(50% - 5px);width:auto!important}
-  .inv-page .toolbar .spacer{display:none}
-  .inv-page .toolbar>.btn{flex:1 1 calc(50% - 5px);justify-content:center}
   /* ردیف فاکتور دوخطی: نام و مبلغ بالا، عنوان و وضعیت پایین */
   .inv-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:10px;row-gap:3px;padding:13px 14px;align-items:center}
   .inv-row .avatar{grid-column:1;grid-row:1/3;align-self:center}
@@ -843,14 +838,11 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .inv-sum b{font-size:12.5px}
   .inv-sum .stat{padding:11px 12px}
 }
-.topbar-notitle .searchbox{margin-inline-start:0;flex:1 1 280px}
-.inv-toprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.inv-toprow .searchbox{flex:1 1 50%;min-width:0;margin-inline-start:0}
-.inv-toprow .spacer{flex:1}
+.topbar-notitle .searchbox{margin-inline-start:0;flex:0 1 50%}
 .inv-filterrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 @media(max-width:640px){
-  .inv-toprow .searchbox{flex:1 1 100%}
-  .inv-toprow .btn{flex:1 1 calc(50% - 5px);justify-content:center}
   .inv-filterrow .inv-fsel{flex:1 1 calc(50% - 5px);width:auto}
   .inv-filterrow .inv-sort{flex:1 1 calc(50% - 5px);width:auto!important}
 }
+
+@media(max-width:760px){.topbar-notitle .searchbox{flex:1 1 100%;min-width:0}}
