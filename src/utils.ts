@@ -167,3 +167,27 @@ export function initials(name: string) {
 }
 export const AVATAR_COLORS = ['#0E7C66','#2563EB','#7C3AED','#DB2777','#D97706','#0891B2','#65A30D','#DC2626']
 export const colorFor = (seed: string) => AVATAR_COLORS[Math.abs([...seed].reduce((a, c) => a + c.charCodeAt(0), 0)) % AVATAR_COLORS.length]
+
+// ---------- تبدیل معکوس: تاریخ شمسی -> ISO میلادی (برای تقویم شمسی) ----------
+export function jalaliToISO(jy: number, jm: number, jd: number): string {
+  const cmp = (j: { jy: number; jm: number; jd: number }) => j.jy !== jy ? j.jy - jy : j.jm !== jm ? j.jm - jm : j.jd - jd
+  const approxDays = (jm <= 7 ? (jm - 1) * 31 : 186 + (jm - 7) * 30) + (jd - 1)
+  const d = new Date(jy + 621, 2, 19)
+  d.setDate(d.getDate() + approxDays - 2)
+  let guard = 0
+  while (cmp(gregorianToJalali(d)) < 0 && guard++ < 800) d.setDate(d.getDate() + 1)
+  guard = 0
+  while (cmp(gregorianToJalali(d)) > 0 && guard++ < 800) d.setDate(d.getDate() - 1)
+  return toISODate(d)
+}
+export function jalaliMonthDays(jy: number, jm: number): number {
+  if (jm <= 6) return 31
+  if (jm <= 11) return 30
+  const back = gregorianToJalali(parseISODate(jalaliToISO(jy, 12, 30)))
+  return back.jy === jy && back.jm === 12 && back.jd === 30 ? 30 : 29
+}
+/** فاصله روز اول ماه شمسی تا اولین ستون تقویم (تقویم از شنبه شروع می‌شود) */
+export function jalaliMonthOffset(jy: number, jm: number): number {
+  const first = parseISODate(jalaliToISO(jy, jm, 1))
+  return (first.getDay() + 1) % 7 // شنبه=0 ... جمعه=6
+}

@@ -683,3 +683,65 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .review-box{background:#F8FAF9;border:1px solid var(--line2);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:7px;font-size:13.5px}
 .review-box .r{display:flex;justify-content:space-between;gap:12px;color:var(--ink2)}
 .review-box .r span:first-child{color:var(--muted)}
+
+/* ===== کنترل‌های سفارشی: دراپ‌داون، تقویم شمسی، چک‌باکس ===== */
+.cselect{position:relative;min-width:0}
+.cselect-btn{width:100%;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 12px;font-size:14px;text-align:right;transition:border-color .18s,box-shadow .18s;min-height:44px}
+.cselect-btn:hover{border-color:#C4CBD3}
+.cselect-btn.open{border-color:#9AD6BF;box-shadow:0 0 0 3px var(--accent-light)}
+.big-inp .cselect-btn{min-height:48px;font-size:15px;font-weight:600}
+.cselect-sm .cselect-btn{min-height:34px;padding:5px 9px;font-size:12.5px;border-radius:9px}
+.cselect-val{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.cselect-label{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cselect-sub{color:var(--faint);font-size:12px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cselect-ph{color:var(--faint)}
+.cselect-chev{flex:0 0 auto;color:var(--muted);transition:transform .25s ease}
+.cselect-chev.open{transform:rotate(180deg)}
+.cselect-pop{position:absolute;top:calc(100% + 6px);inset-inline:0;min-width:210px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 44px -12px rgba(16,24,40,.28);z-index:70;padding:6px;animation:fadeUp .18s ease both;max-height:308px;display:flex;flex-direction:column}
+.cselect-search{padding:2px 2px 7px;border-bottom:1px solid var(--line2);margin-bottom:5px}
+.cselect-search input{width:100%;border:1px solid var(--line2);background:#F8FAF9;border-radius:9px;padding:8px 11px;font-size:13px;outline:none}
+.cselect-search input:focus{border-color:#9AD6BF;background:#fff}
+.cselect-list{overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.cselect-opt{display:flex;align-items:center;gap:9px;width:100%;text-align:right;background:none;border:0;border-radius:9px;padding:8px 10px;transition:background .14s}
+.cselect-opt:hover{background:#F4F8F6}
+.cselect-opt.sel{background:var(--accent-light)}
+.cselect-opt.sel .cselect-opt-label{color:var(--accent);font-weight:750}
+.cselect-opt.sel svg{color:var(--accent2);flex:0 0 auto}
+.cselect-opt-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.cselect-opt-label{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cselect-opt-sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cselect-empty{padding:14px;text-align:center;color:var(--muted);font-size:13px}
+/* تقویم شمسی */
+.jdp-pop{position:absolute;top:calc(100% + 6px);inset-inline-start:0;width:292px;max-width:88vw;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 44px -12px rgba(16,24,40,.28);z-index:70;padding:13px;animation:fadeUp .18s ease both}
+.jdp-head{display:flex;align-items:center;gap:7px;margin-bottom:11px}
+.jdp-head-sel{flex:1;display:flex;gap:7px}
+.jdp-head-sel .cselect{flex:1}
+.jdp-head-sel .cselect-pop{min-width:150px;max-height:240px}
+.jdp-nav{width:32px;height:32px;flex:0 0 auto;border-radius:9px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;color:var(--ink2);transition:all .15s}
+.jdp-nav:hover{background:var(--accent-light);border-color:#BFE3D3;color:var(--accent2)}
+.jdp-week,.jdp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.jdp-week span{text-align:center;font-size:11px;color:var(--faint);font-weight:650;padding:4px 0}
+.jdp-grid{margin-top:2px}
+.jdp-day{height:36px;border:0;background:none;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums;transition:all .14s;position:relative}
+.jdp-day:hover{background:var(--accent-light);color:var(--accent);transform:scale(1.06)}
+.jdp-day.today{color:var(--accent2)}
+.jdp-day.today::after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--accent2)}
+.jdp-day.sel{background:var(--ink);color:#fff;box-shadow:0 6px 14px -6px rgba(16,24,40,.5)}
+.jdp-day.sel::after{background:#2EE6A8}
+.jdp-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line2);margin-top:11px;padding-top:10px}
+.jdp-selected{font-size:12.5px;color:var(--muted);font-weight:600}
+.jdp-today{border:1px solid #BFE3D3;background:var(--accent-light);color:var(--accent);border-radius:99px;padding:5px 14px;font-size:12.5px;font-weight:700;transition:all .15s}
+.jdp-today:hover{background:var(--accent2);color:#fff}
+.jdp-trigger{display:inline-flex;align-items:center;gap:8px;color:var(--ink2)}
+.jdp-trigger svg{color:var(--accent2)}
+/* چک‌باکس سفارشی */
+.tick-row{display:flex;align-items:flex-start;gap:10px;cursor:pointer;position:relative}
+.tick-row input{position:absolute;opacity:0;width:0;height:0}
+.tick-box{width:22px;height:22px;border-radius:7px;border:1.5px solid #C4CBD3;background:#fff;display:flex;align-items:center;justify-content:center;color:#fff;flex:0 0 auto;margin-top:1px;transition:all .2s cubic-bezier(.22,.8,.32,1);box-shadow:inset 0 1px 2px rgba(16,24,40,.05)}
+.tick-box svg{width:13px;height:13px;opacity:0;transform:scale(.3) rotate(-20deg);transition:all .22s cubic-bezier(.2,.9,.3,1.6)}
+.tick-row:hover .tick-box{border-color:var(--accent2)}
+.tick-row input:checked+.tick-box{background:var(--accent2);border-color:var(--accent2);box-shadow:0 4px 10px -4px rgba(11,107,79,.6)}
+.tick-row input:checked+.tick-box svg{opacity:1;transform:scale(1) rotate(0)}
+.tick-row input:focus-visible+.tick-box{outline:2px solid #12B76A;outline-offset:2px}
+.tick-text{font-size:13.5px;font-weight:650;color:var(--ink2);line-height:1.6}
+.tick-text small{display:block;font-size:12px;color:var(--muted);font-weight:400}
