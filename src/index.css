@@ -425,7 +425,7 @@ td .row-sub{overflow-wrap:anywhere}
 
 /* ================= CARD DESIGN V2 — کارت‌های سیستم ================= */
 /* بدنه کارت: عمق چندلایه + گرادیان عمودی بسیار ملایم */
-.card{border-radius:18px;border-color:#E6E9E6;background:linear-gradient(180deg,#FFFFFF,#FCFCFA);
+.card{border-radius:18px;border-color:var(--line2);background:linear-gradient(180deg,var(--card),var(--card2));
   box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 28px -16px rgba(16,24,40,.10)}
 .card:focus-within{border-color:#BFE3D3}
 .card:has(> .table-wrap){overflow:hidden}
@@ -562,7 +562,7 @@ body{font-family:'TarazNum','Vazirmatn',system-ui,-apple-system,'Segoe UI',Tahom
 .perf-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
 .perf-col{border-radius:16px;padding:16px 18px;border:1px solid}
 .perf-income{background:linear-gradient(180deg,#F3FBF7,#EDF7F1);border-color:#D9EFE2}
-.perf-expense{background:linear-gradient(180deg,#FFF8F6,#FDF0EC);border-color:#FBE0D9}
+.perf-expense{background:linear-gradient(180deg,var(--red-bg),var(--card));border-color:var(--red-bg)}
 .perf-col .h-val{font-size:clamp(23px,2vw,31px)}
 .perf-col .h-sub{line-height:1.85}
 .profit-card{position:relative;overflow:hidden;border-radius:18px;padding:20px 22px 18px;color:#fff;
@@ -953,14 +953,14 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 /* ——— Page header (compact, animated, per-tab) ——— */
 .page-head{position:relative;display:flex;align-items:center;gap:12px;margin:2px 0 16px}
 .page-head::before{content:'';position:absolute;inset-inline-start:-30px;top:-24px;width:190px;height:84px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--ph) 13%,transparent),transparent 72%);pointer-events:none;animation:phGlow .9s ease both}
-.ph-ic{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 auto;border-radius:13px;color:var(--ph);background:color-mix(in srgb,var(--ph) 11%,#fff);border:1px solid color-mix(in srgb,var(--ph) 22%,transparent);box-shadow:0 4px 14px -6px color-mix(in srgb,var(--ph) 55%,transparent);animation:phPop .55s cubic-bezier(.34,1.56,.64,1) both}
+.ph-ic{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 auto;border-radius:13px;color:var(--ph);background:color-mix(in srgb,var(--ph) 11%,var(--card));border:1px solid color-mix(in srgb,var(--ph) 22%,transparent);box-shadow:0 4px 14px -6px color-mix(in srgb,var(--ph) 55%,transparent);animation:phPop .55s cubic-bezier(.34,1.56,.64,1) both}
 .ph-ic svg{width:19px;height:19px}
 .ph-txt{display:flex;flex-direction:column}
 .ph-title{font-size:21px;font-weight:800;letter-spacing:-.01em;line-height:1.35;color:var(--ink);display:flex;gap:.32em;flex-wrap:wrap}
 .ph-mask{display:inline-block;overflow:hidden;padding-bottom:.16em;margin-bottom:-.16em}
 .ph-word{display:inline-block;animation:phRise .65s cubic-bezier(.22,1,.36,1) both}
 .ph-meta{display:flex;align-items:center;gap:9px;margin-top:3px}
-.ph-bar{display:block;width:34px;height:3px;border-radius:99px;background:linear-gradient(90deg,var(--ph),color-mix(in srgb,var(--ph) 35%,#fff));transform-origin:right center;animation:phBar .6s cubic-bezier(.22,1,.36,1) .3s both}
+.ph-bar{display:block;width:34px;height:3px;border-radius:99px;background:linear-gradient(90deg,var(--ph),color-mix(in srgb,var(--ph) 35%,var(--bg)));transform-origin:right center;animation:phBar .6s cubic-bezier(.22,1,.36,1) .3s both}
 .ph-sub{font-size:12.5px;color:var(--muted);line-height:1.5;animation:fadeUp .5s ease .4s both}
 @keyframes phPop{from{opacity:0;transform:scale(.5) rotate(-10deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 @keyframes phRise{from{transform:translateY(118%)}to{transform:translateY(0)}}
@@ -1308,3 +1308,6 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 
 [data-theme='dark'] .btn,[data-theme='dark'] .chip-opt.sel,[data-theme='dark'] .swap-btn,[data-theme='dark'] .jdp-day.sel{background:#2A3B30;color:#EDF5F0;border-color:#2A3B30}
 [data-theme='dark'] .toast{background:#1E2C23;color:#EDF5F0;border:1px solid #2B3D31}
+
+[data-theme='dark'] .danger-zone{border-color:rgba(240,68,56,.35)}
+[data-theme='dark'] .input:hover{border-color:#3A4F42}
