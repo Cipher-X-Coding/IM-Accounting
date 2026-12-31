@@ -432,7 +432,7 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
       <div className="tabs">{tabs.map(t => <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>{t.label}<span className={`tab-count${t.id === 'overdue' && (counts[t.id] || 0) > 0 ? ' count-red' : ''}`}>{faNum(counts[t.id] || 0)}</span></button>)}</div>
       <div className="searchbox"><IconSearch /><input placeholder="جستجو در فاکتورها…" value={q} onChange={e => setQ(e.target.value)} /></div>
       <div className="spacer" />
-      <div style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={[{ value: 'new', label: 'جدیدترین صدور' }, { value: 'amount', label: 'بیشترین مبلغ' }, { value: 'due', label: 'نزدیک‌ترین سررسید' }]} /></div>
+      <div className="inv-sort" style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={[{ value: 'new', label: 'جدیدترین صدور' }, { value: 'amount', label: 'بیشترین مبلغ' }, { value: 'due', label: 'نزدیک‌ترین سررسید' }]} /></div>
       <button className="btn btn-ghost" onClick={exportCSV}><IconDownload /> خروجی Excel</button>
       <button className="btn btn-accent" onClick={onNew}><IconPlus /> فاکتور جدید</button>
     </div>
