@@ -128,3 +128,103 @@ export function Tick({ checked, onChange, label, desc }: { checked: boolean; onC
     </label>
   )
 }
+
+/* ===== چرخ اعداد (به سبک درام اپل): کشیدن بالا/پایین با موس یا انگشت ===== */
+const WHEEL_ITEM = 40
+export function NumberWheel({ value, onChange, min, max, step = 1, decimals = 0, unit = '', compact, style }: {
+  value: number; onChange: (v: number) => void; min: number; max: number; step?: number; decimals?: number; unit?: string; compact?: boolean; style?: React.CSSProperties
+}) {
+  const [open, setOpen] = useState(false)
+  const [st, setSt] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const wrapRef = useDismiss(() => setOpen(false))
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const rafRef = useRef(0)
+  const dragRef = useRef<{ y: number; top: number; moved: boolean } | null>(null)
+  const suppressRef = useRef(false)
+  const fmt = (v: number) => {
+    const base = decimals > 0 ? (Math.round(v / step) * step).toFixed(decimals).replace(/\.?0+$/, '') : String(Math.round(v))
+    return base + unit
+  }
+  const values = useMemo(() => {
+    const out: number[] = []
+    for (let v = min; v <= max + 1e-9; v += step) out.push(Math.round(v * 1000) / 1000)
+    return out
+  }, [min, max, step])
+  const idxOf = (v: number) => Math.max(0, Math.min(values.length - 1, Math.round((v - min) / step)))
+  const curIdx = idxOf(value)
+  useEffect(() => {
+    if (open) {
+      const el = scrollRef.current
+      requestAnimationFrame(() => { if (el) { el.scrollTop = idxOf(value) * WHEEL_ITEM; setSt(idxOf(value) * WHEEL_ITEM) } })
+    }
+  }, [open]) // eslint-disable-line
+  const onScrollWheel = () => {
+    const el = scrollRef.current; if (!el || rafRef.current) return
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0
+      const top = el.scrollTop
+      setSt(top)
+      const idx = Math.max(0, Math.min(values.length - 1, Math.round(top / WHEEL_ITEM)))
+      if (Math.abs(values[idx] - value) > 1e-9) onChange(values[idx])
+    })
+  }
+  const scrollToIdx = (idx: number) => scrollRef.current?.scrollTo({ top: idx * WHEEL_ITEM, behavior: 'smooth' })
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || !scrollRef.current) return
+    dragRef.current = { y: e.clientY, top: scrollRef.current.scrollTop, moved: false }
+    scrollRef.current.setPointerCapture(e.pointerId)
+    setDragging(true)
+  }
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!dragRef.current || !scrollRef.current) return
+    const dy = e.clientY - dragRef.current.y
+    if (Math.abs(dy) > 4) dragRef.current.moved = true
+    scrollRef.current.scrollTop = dragRef.current.top - dy
+  }
+  const onPointerUp = () => {
+    if (dragRef.current?.moved) { suppressRef.current = true; setTimeout(() => { suppressRef.current = false }, 120) }
+    dragRef.current = null; setDragging(false)
+  }
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); scrollToIdx(Math.min(values.length - 1, curIdx + 1)) }
+    if (e.key === 'ArrowUp') { e.preventDefault(); scrollToIdx(Math.max(0, curIdx - 1)) }
+  }
+  return (
+    <div className={`wheel ${compact ? 'wheel-compact' : ''}`} ref={wrapRef} style={style}>
+      <button type="button" className={`cselect-btn wheel-btn ${open ? 'open' : ''}`} onClick={() => setOpen(!open)}>
+        <span className="wheel-val">{fmt(value)}</span>
+        <span className="wheel-arrows">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" width="11" height="11"><path d="m6 15 6-6 6 6" /></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" width="11" height="11"><path d="m6 9 6 6 6-6" /></svg>
+        </span>
+      </button>
+      {open && (
+        <div className="wheel-pop">
+          <div className="wheel-hint">بکشید بالا یا پایین</div>
+          <div className="wheel-frame">
+            <div className="wheel-band" />
+            <div ref={scrollRef} className={`wheel-scroll ${dragging ? 'dragging' : ''}`} tabIndex={0}
+              onScroll={onScrollWheel} onKeyDown={onKeyDown}
+              onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+              <div className="wheel-list">
+                {values.map((v, i) => {
+                  const dist = (i * WHEEL_ITEM - st) / WHEEL_ITEM
+                  const ad = Math.abs(dist)
+                  return (
+                    <button type="button" key={v} className="wheel-item"
+                      style={{ transform: `rotateX(${Math.max(-62, Math.min(62, -dist * 20))}deg) scale(${1 - Math.min(ad * 0.07, 0.28)})`, opacity: Math.max(0.22, 1 - ad * 0.3), fontWeight: ad < 0.5 ? 750 : 550, color: ad < 0.5 ? 'var(--ink)' : 'var(--muted)' }}
+                      onClick={() => { if (!suppressRef.current) scrollToIdx(i) }}>
+                      {fmt(v)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="wheel-fade wheel-fade-top" /><div className="wheel-fade wheel-fade-bottom" />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

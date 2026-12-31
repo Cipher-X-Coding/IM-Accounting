@@ -745,3 +745,24 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .tick-row input:focus-visible+.tick-box{outline:2px solid #12B76A;outline-offset:2px}
 .tick-text{font-size:13.5px;font-weight:650;color:var(--ink2);line-height:1.6}
 .tick-text small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+
+/* ===== چرخ اعداد به سبک اپل ===== */
+.wheel{position:relative;display:inline-block;vertical-align:middle}
+.wheel-btn{gap:6px;justify-content:space-between}
+.wheel-val{flex:1;text-align:center;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.wheel-compact .wheel-btn{min-height:34px;padding:5px 9px}
+.wheel-compact .wheel-val{font-size:13.5px}
+.wheel-arrows{display:flex;flex-direction:column;gap:0;color:var(--faint);flex:0 0 auto;line-height:0}
+.wheel-pop{position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:178px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 48px -12px rgba(16,24,40,.32);z-index:85;padding:9px 6px 7px;animation:fadeUp .18s ease both}
+.wheel-hint{text-align:center;font-size:11px;color:var(--faint);font-weight:600;padding:1px 0 7px}
+.wheel-frame{position:relative}
+.wheel-scroll{height:200px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:none;cursor:grab;touch-action:pan-y;outline:none}
+.wheel-scroll::-webkit-scrollbar{display:none}
+.wheel-scroll.dragging{cursor:grabbing;scroll-snap-type:none}
+.wheel-scroll:focus-visible{box-shadow:inset 0 0 0 2px #9AD6BF;border-radius:12px}
+.wheel-list{padding:80px 0;perspective:700px}
+.wheel-item{display:flex;align-items:center;justify-content:center;height:40px;width:100%;background:none;border:0;font-size:16.5px;font-variant-numeric:tabular-nums;scroll-snap-align:center;transform-origin:center;will-change:transform,opacity;color:var(--muted)}
+.wheel-band{position:absolute;left:8px;right:8px;top:50%;height:40px;transform:translateY(-50%);border-top:1.5px solid #8FD8BC;border-bottom:1.5px solid #8FD8BC;background:rgba(14,124,102,.06);border-radius:11px;pointer-events:none;z-index:2}
+.wheel-fade{position:absolute;inset-inline:6px;height:74px;pointer-events:none;z-index:3}
+.wheel-fade-top{top:0;background:linear-gradient(180deg,#fff 8%,transparent)}
+.wheel-fade-bottom{bottom:0;background:linear-gradient(0deg,#fff 8%,transparent)}
