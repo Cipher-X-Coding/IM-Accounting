@@ -35,6 +35,39 @@ const VIEW_TITLES: Record<View, { t: string; s: string }> = {
   settings: { t: 'تنظیمات', s: 'مشخصات کسب‌وکار، مالیات و پشتیبان‌گیری داده‌ها' },
 }
 
+
+/** شمارنده متحرک اعداد KPI — از مقدار قبلی تا جدید با easing نرم */
+function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  const [disp, setDisp] = useState(0)
+  const prevRef = useRef(0)
+  useEffect(() => {
+    const from = prevRef.current, to = value
+    if (from === to) { setDisp(to); return }
+    let raf = 0; const start = performance.now(), dur = 780
+    const tick = (t: number) => {
+      const pr = Math.min(1, (t - start) / dur)
+      const e = 1 - Math.pow(1 - pr, 3)
+      setDisp(from + (to - from) * e)
+      if (pr < 1) raf = requestAnimationFrame(tick); else prevRef.current = to
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [value])
+  return <>{format(Math.round(disp))}</>
+}
+/** اسپارک‌لاین روند سود ۶ ماه اخیر برای سایدبار */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null
+  const min = Math.min(...values), max = Math.max(...values), range = max - min || 1
+  const pts = values.map((v, i) => `${(i * 120) / (values.length - 1)},${25 - ((v - min) / range) * 21}`).join(' ')
+  return (
+    <svg className="sparkline" viewBox="0 0 120 28" preserveAspectRatio="none" aria-hidden>
+      <polygon points={`0,28 ${pts} 120,28`} fill="rgba(46,230,168,.12)" stroke="none" />
+      <polyline points={pts} fill="none" stroke="#2EE6A8" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function loadDB(): DB {
   try {
     const raw = localStorage.getItem(LS_KEY)
@@ -131,7 +164,7 @@ export default function App() {
           {navItems.slice(6).map(n => <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => setView(n.id)}>{n.icon}{n.label}{n.badge ? <span className="count">{faNum(n.badge)}</span> : null}</button>)}
         </nav>
         <div className="side-foot">
-          <div className="cash-pill"><small>موجودی کل حساب‌ها</small><strong>{moneyShort(totalCash)}</strong>{curIncome - curExpense !== 0 && <div className="trend">{curIncome - curExpense >= 0 ? '▲' : '▼'} سود این ماه: {moneyShort(Math.abs(curIncome - curExpense))}</div>}</div>
+          <div className="cash-pill"><small>موجودی کل حساب‌ها</small><strong>{moneyShort(totalCash)}</strong>{curIncome - curExpense !== 0 && <div className="trend">{curIncome - curExpense >= 0 ? '▲' : '▼'} سود این ماه: {moneyShort(Math.abs(curIncome - curExpense))}</div>}<Sparkline values={series.map((s: any) => s.profit)} /></div>
           <div style={{ fontSize: 11.5, color: '#7E8F85', padding: '0 6px' }}>داده نمونه · ذخیره خودکار روی همین مرورگر</div>
         </div>
       </aside>
@@ -232,10 +265,10 @@ function Dashboard(props: any) {
     </div>
 
     <div className="kpis">
-      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconArrowDown /></span> درآمد این ماه</div><div className="val">{moneyShort(curIncome)}</div><div className="foot"><Delta cur={curIncome} prev={prevIncome} /> نسبت به ماه قبل</div></div>
-      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconArrowUp /></span> هزینه این ماه</div><div className="val">{moneyShort(curExpense)}</div><div className="foot"><Delta cur={curExpense} prev={prevExpense} invert /> نسبت به ماه قبل</div></div>
-      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart /></span> سود خالص این ماه</div><div className="val" style={{ color: curIncome - curExpense >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(curIncome - curExpense)}</div><div className="foot">حاشیه سود <b>{curIncome ? faNum(Math.round(((curIncome - curExpense) / curIncome) * 100)) + '٪' : '—'}</b></div></div>
-      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconClock /></span> قابل دریافت</div><div className="val">{moneyShort(outstanding)}</div><div className="foot">{overdueCount > 0 ? <><Badge tone="red">{faNum(overdueCount)} فاکتور سررسید گذشته</Badge></> : 'بدون بدهی سررسید گذشته ✓'}</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconArrowDown /></span> درآمد این ماه</div><div className="val"><CountUp value={curIncome} format={moneyShort} /></div><div className="foot"><Delta cur={curIncome} prev={prevIncome} /> نسبت به ماه قبل</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconArrowUp /></span> هزینه این ماه</div><div className="val"><CountUp value={curExpense} format={moneyShort} /></div><div className="foot"><Delta cur={curExpense} prev={prevExpense} invert /> نسبت به ماه قبل</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart /></span> سود خالص این ماه</div><div className="val" style={{ color: curIncome - curExpense >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={curIncome - curExpense} format={moneyShort} /></div><div className="foot">حاشیه سود <b>{curIncome ? faNum(Math.round(((curIncome - curExpense) / curIncome) * 100)) + '٪' : '—'}</b></div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconClock /></span> قابل دریافت</div><div className="val"><CountUp value={outstanding} format={moneyShort} /></div><div className="foot">{overdueCount > 0 ? <><Badge tone="red">{faNum(overdueCount)} فاکتور سررسید گذشته</Badge></> : 'بدون بدهی سررسید گذشته ✓'}</div></div>
     </div>
 
     <div className="dash-grid">
@@ -481,10 +514,10 @@ function ReportsPage({ db, clientById, series, toast }: any) {
   return <>
     <div className="toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '۶ ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button><button className="btn btn-accent" onClick={exportReport}><IconDownload /> خروجی Excel</button></div>
     <div className="kpis" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
-      <div className="card kpi"><div className="label">درآمد فاکتورها</div><div className="val">{moneyShort(invRevenue)}</div><div className="foot">بر مبنای صدور فاکتور</div></div>
-      <div className="card kpi"><div className="label">دریافت نقدی واقعی</div><div className="val" style={{ color: 'var(--green)' }}>{moneyShort(cashIn + otherInc)}</div><div className="foot">واریز به حساب‌ها + سایر درآمد</div></div>
-      <div className="card kpi"><div className="label">کل هزینه‌ها</div><div className="val" style={{ color: 'var(--red)' }}>{moneyShort(totalExp)}</div></div>
-      <div className="card kpi"><div className="label">سود خالص نقدی</div><div className="val" style={{ color: profitCash >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(profitCash)}</div><div className="foot">{cashIn + otherInc ? faNum(Math.round((profitCash / (cashIn + otherInc)) * 100)) + '٪ از دریافتی' : ''}</div></div>
+      <div className="card kpi"><div className="label">درآمد فاکتورها</div><div className="val"><CountUp value={invRevenue} format={moneyShort} /></div><div className="foot">بر مبنای صدور فاکتور</div></div>
+      <div className="card kpi"><div className="label">دریافت نقدی واقعی</div><div className="val" style={{ color: 'var(--green)' }}><CountUp value={cashIn + otherInc} format={moneyShort} /></div><div className="foot">واریز به حساب‌ها + سایر درآمد</div></div>
+      <div className="card kpi"><div className="label">کل هزینه‌ها</div><div className="val" style={{ color: 'var(--red)' }}><CountUp value={totalExp} format={moneyShort} /></div></div>
+      <div className="card kpi"><div className="label">سود خالص نقدی</div><div className="val" style={{ color: profitCash >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profitCash} format={moneyShort} /></div><div className="foot">{cashIn + otherInc ? faNum(Math.round((profitCash / (cashIn + otherInc)) * 100)) + '٪ از دریافتی' : ''}</div></div>
     </div>
     <div className="report-grid">
       <div className="card card-pad"><div className="card-head"><div><h3>صورت سود و زیان</h3><p>خلاصه عملکرد دوره انتخاب‌شده</p></div></div>

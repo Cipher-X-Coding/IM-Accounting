@@ -226,3 +226,102 @@ tbody tr:hover{background:#FAFBFA}
   .modal{box-shadow:none;max-width:none;border-radius:0}
   .modal-head{display:none}
 }
+
+/* ================= POLISH PASS — مینیمال، با حرکت و جزئیات ================= */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes barGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes progIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes donutIn{from{opacity:0;transform:rotate(-8deg) scale(.94)}to{opacity:1;transform:none}}
+@keyframes popSpring{0%{opacity:0;transform:translateY(14px) scale(.97)}60%{opacity:1;transform:translateY(-2px) scale(1.005)}100%{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes floatY{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.72)}}
+@keyframes glowDrift{from{opacity:.5}to{opacity:.9}}
+
+/* پس‌زمینه: هاله بسیار ملایم، بدون شلوغی */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(560px 300px at 12% -4%, rgba(14,124,102,.07), transparent 65%),
+    radial-gradient(520px 320px at 96% 12%, rgba(247,144,9,.05), transparent 65%),
+    radial-gradient(700px 420px at 55% 110%, rgba(23,92,211,.045), transparent 65%);}
+.app{position:relative;z-index:1;animation:fadeIn .35s ease both}
+/* سایدبار عمیق‌تر با گرادیان و نوار نشانگر فعال */
+.sidebar{background:linear-gradient(180deg,#0B100E 0%,#0C1712 55%,#0A120E 100%);box-shadow:inset -1px 0 0 rgba(255,255,255,.05)}
+.nav-item{position:relative;transition:background .18s ease,color .18s ease,transform .18s ease}
+.nav-item:hover{transform:translateX(-3px)}
+.nav-item.active::before{content:'';position:absolute;inset-inline-start:-14px;top:22%;height:56%;width:3.5px;border-radius:99px;background:#2EE6A8;animation:barGrow .3s ease both}
+.brand svg{transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
+.brand:hover svg{transform:rotate(-6deg) scale(1.05)}
+.sparkline{display:block;width:100%;height:30px;margin-top:8px}
+/* هدر شیشه‌ای چسبان */
+.topbar{position:sticky;top:0;z-index:40;margin:-10px -12px 18px;padding:16px 12px 12px;border-radius:0 0 18px 18px;
+  background:rgba(246,247,245,.78);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+  border-bottom:1px solid rgba(228,231,228,.75)}
+/* ورود پلکانی کارت‌ها و محتوای هر صفحه */
+.main .card,.main .kpi{animation:fadeUp .55s cubic-bezier(.22,.8,.32,1) both}
+.kpis .card:nth-child(1){animation-delay:.02s}.kpis .card:nth-child(2){animation-delay:.07s}
+.kpis .card:nth-child(3){animation-delay:.12s}.kpis .card:nth-child(4){animation-delay:.17s}
+.dash-grid .card:nth-child(2),.dash-grid2 .card:nth-child(2){animation-delay:.1s}
+.dash-grid2 .card:nth-child(3){animation-delay:.16s}
+.quick button{animation:fadeUp .5s cubic-bezier(.22,.8,.32,1) both}
+.quick button:nth-child(2){animation-delay:.05s}.quick button:nth-child(3){animation-delay:.1s}.quick button:nth-child(4){animation-delay:.15s}
+.cards-grid>*{animation:fadeUp .5s cubic-bezier(.22,.8,.32,1) both}
+.cards-grid>*:nth-child(2){animation-delay:.05s}.cards-grid>*:nth-child(3){animation-delay:.1s}
+.cards-grid>*:nth-child(4){animation-delay:.15s}.cards-grid>*:nth-child(5){animation-delay:.2s}.cards-grid>*:nth-child(6){animation-delay:.25s}
+tbody tr{animation:fadeIn .35s ease both}
+/* کارت‌ها: هاور لطیف و خط تأکیدی پایین KPI */
+.card{transition:box-shadow .22s ease,border-color .22s ease,transform .22s ease}
+.client-card:hover,.proj-card:hover,.acct-card:hover{transform:translateY(-3px);box-shadow:0 14px 30px -14px rgba(16,24,40,.18);border-color:#CDE9DB}
+.kpi{position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;inset-inline:0;bottom:0;height:3px;background:linear-gradient(90deg,#0E7C66,#2EE6A8);opacity:0;transform:scaleX(.4);transition:.3s ease}
+.kpi:hover::after{opacity:1;transform:scaleX(1)}
+/* دکمه‌ها و کنترل‌ها */
+.btn,.tab,.icon-btn{transition:all .16s ease}
+.btn:active,.tab:active{transform:scale(.97)}
+.btn-accent:hover{box-shadow:0 6px 16px -6px rgba(11,107,79,.55)}
+.btn:focus-visible,.tab:focus-visible,.icon-btn:focus-visible,.nav-item:focus-visible{outline:2px solid #12B76A;outline-offset:2px}
+.quick button{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.quick button:hover{transform:translateY(-3px);box-shadow:0 14px 28px -14px rgba(16,24,40,.2)}
+.quick button .q-ico{transition:transform .25s cubic-bezier(.2,.9,.3,1.5)}
+.quick button:hover .q-ico{transform:scale(1.12) rotate(-4deg)}
+.input,select.input,textarea.input{transition:border-color .18s ease,box-shadow .18s ease}
+.input:hover{border-color:#C4CBD3}
+.icon-btn:hover{color:var(--accent2);border-color:#BFE3D3;background:var(--accent-light)}
+/* نمودارها */
+.bar{transform-origin:bottom;animation:barGrow .85s cubic-bezier(.22,.8,.32,1) both}
+.bar-col:nth-child(2) .bar{animation-delay:.07s}.bar-col:nth-child(3) .bar{animation-delay:.14s}
+.bar-col:nth-child(4) .bar{animation-delay:.21s}.bar-col:nth-child(5) .bar{animation-delay:.28s}.bar-col:nth-child(6) .bar{animation-delay:.35s}
+.progress>div{transform-origin:right;animation:progIn .9s cubic-bezier(.22,.8,.32,1) both}
+.donut-wrap>svg{animation:donutIn .8s cubic-bezier(.22,.8,.32,1) both}
+.hbar .tr>div{transform-origin:right;animation:progIn .8s cubic-bezier(.22,.8,.32,1) both}
+.hbar:nth-child(odd) .tr>div{animation-delay:.05s}
+/* بج‌ها با نقطه وضعیت؛ قرمز پالس می‌زند */
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75;flex:0 0 auto}
+.badge-red::before{animation:pulseDot 1.6s ease-in-out infinite}
+/* جدول و ردیف‌ها */
+tbody tr{transition:background .15s ease}
+.list-row{transition:background .15s ease;border-radius:10px}
+.list-row:hover{background:#F8FAF9}
+.list-row .avatar{transition:transform .2s ease}
+.list-row:hover .avatar{transform:scale(1.07)}
+/* مودال فنری و توست لغزان */
+.overlay{animation:fadeIn .2s ease both}
+.modal{animation:popSpring .38s cubic-bezier(.22,.9,.32,1.06) both}
+.toast{animation:toastIn .3s cubic-bezier(.22,.9,.32,1.2) both}
+.search-results{animation:fadeUp .22s ease both}
+.empty-icon{animation:floatY 2.6s ease-in-out infinite alternate}
+/* اسکرول‌بار ظریف */
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#CBD2D9;border-radius:99px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#A6B0BC}
+::-webkit-scrollbar-track{background:transparent}
+.sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-color:#0C1210}
+*{scrollbar-width:thin;scrollbar-color:#CBD2D9 transparent}
+/* اعداد و تایپوگرافی ریز */
+.kpi .val{font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+h2,h3{letter-spacing:-.2px}
+/* احترام به تنظیم کاهش حرکت */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
