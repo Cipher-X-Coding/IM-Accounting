@@ -472,3 +472,41 @@ td .row-sub{overflow-wrap:anywhere}
 /* حالت خالی و دکمه‌های داخل کارت */
 .empty-icon{background:linear-gradient(145deg,#E7F4EF,#D2EEE1);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 18px -10px rgba(11,107,79,.45)}
 .btn-ghost:hover{border-color:#BFE3D3}
+
+/* ================= DENSITY & CLARITY — تراکم و وضوح بخش‌ها ================= */
+/* استفاده بهینه از عرض صفحه */
+.main{max-width:1440px;padding:20px 24px 48px}
+/* فاصله‌های داخلی کمتر؛ اطلاعات بیشتر در دید */
+.card-pad{padding:16px 18px}
+.kpis{gap:12px;margin-bottom:12px}
+.kpi{padding:14px 16px 12px}
+.kpi .val{margin-top:5px}
+.dash-grid,.dash-grid2,.report-grid{gap:12px;margin-bottom:12px}
+.dash-grid,.dash-grid2,.cards-grid,.report-grid{align-items:start}
+.cards-grid{gap:12px}
+.client-card,.proj-card,.acct-card{padding:16px}
+.proj-card{gap:10px}
+.proj-desc{margin:0;font-size:12.5px;color:var(--muted);line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero-fin{padding:18px 18px 14px;margin-bottom:12px}
+.hero-split{margin-top:16px;padding:12px 14px}
+.hero-trend{margin-top:16px}
+.topbar{margin-bottom:14px}
+.toolbar{margin-bottom:12px}
+.quick-bar{margin-bottom:10px}
+td{padding:10px 12px}
+th{padding:9px 12px}
+.list-row{padding:8px 2px}
+/* سربرگ بخش‌ها کاملاً مشخص: خط جداکننده زیر عنوان */
+.card-pad>.card-head{border-bottom:1px solid var(--line2);padding-bottom:11px;margin-bottom:13px}
+.hero-head{border-bottom:1px solid var(--line2);padding-bottom:13px;margin-bottom:16px}
+/* insight زیر نمودار دونات */
+.donut-insight{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;background:linear-gradient(180deg,#FAFBF9,#F3F6F3);border:1px solid #E3E8E3;border-radius:14px;padding:11px 6px;text-align:center}
+.donut-insight>div{min-width:0;padding:0 8px}
+.donut-insight>div+div{border-inline-start:1px solid #E3E8E3}
+.donut-insight small{display:block;color:var(--muted);font-size:11px;margin-bottom:2px}
+.donut-insight b{display:block;font-size:12.5px;line-height:1.55;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+  .main{padding:16px 14px 92px}
+  .donut-insight{grid-template-columns:1fr;gap:9px;padding:12px 10px}
+  .donut-insight>div+div{border-inline-start:0;border-top:1px solid #E3E8E3;padding-top:9px}
+}

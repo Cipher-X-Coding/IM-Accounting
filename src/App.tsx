@@ -268,6 +268,8 @@ function Dashboard(props: any) {
   const curMonthName = `${JALALI_MONTHS[curMonthObj.jm - 1]} ${faNum(curMonthObj.jy)}`
   const ringR = 34, ringC = 2 * Math.PI * ringR
   const ringOffset = ringC * (1 - Math.max(0, Math.min(100, margin)) / 100)
+  const allExpTotal = db.expenses.reduce((s: number, e: Expense) => s + e.amount, 0)
+  const recurringMonth = db.expenses.filter((e: Expense) => e.recurring && monthKeyOf(e.date) === mk).reduce((s: number, e: Expense) => s + e.amount, 0)
   // donut segments
   let acc = 0; const R = 52, C = 2 * Math.PI * R
   const segs = cats.map(([name, amt]: any) => { const frac = amt / catTotal; const o = acc; acc += frac; return { name, amt, frac, offset: o } })
@@ -352,13 +354,18 @@ function Dashboard(props: any) {
           </svg>
           <div className="donut-legend">{segs.map((sg: any) => <div className="li" key={sg.name}><span className="dot" style={{ background: catColor(sg.name) }} />{sg.name}<b>{moneyShort(sg.amt)}</b></div>)}</div>
         </div>
+        <div className="donut-insight">
+          <div><small>بیشترین هزینه کل دوره</small><b>{cats[0] ? `${cats[0][0]} · ${moneyShort(cats[0][1])}` : '—'}</b></div>
+          <div><small>هزینه تکرارشونده این ماه</small><b>{moneyShort(recurringMonth)}</b></div>
+          <div><small>میانگین هزینه ماهانه (۶ ماه)</small><b>{moneyShort(allExpTotal / 6)}</b></div>
+        </div>
       </div>
     </div>
 
     <div className="dash-grid2">
       <div className="card card-pad">
         <div className="card-head"><div><h3>نیازمند پیگیری</h3><p>فاکتورهای سررسید گذشته</p></div>{overdueAmt > 0 && <Badge tone="red">{moneyShort(overdueAmt)}</Badge>}</div>
-        {overdue.length === 0 ? <Empty title="همه‌چیز به‌روزرسانی شده" desc="فاکتور سررسید گذشته‌ای ندارید. آفرین!" /> : overdue.slice(0, 4).map((inv: Invoice) => { const c = clientById[inv.clientId]; return <div className="list-row" key={inv.id}>
+        {overdue.length === 0 ? <Empty title="همه‌چیز به‌روزرسانی شده" desc="فاکتور سررسید گذشته‌ای ندارید. آفرین!" /> : overdue.slice(0, 5).map((inv: Invoice) => { const c = clientById[inv.clientId]; return <div className="list-row" key={inv.id}>
           <Avatar name={c?.company || c?.name || '?'} size={36} />
           <div className="grow"><div className="t">{c?.company || c?.name}</div><div className="s">{inv.number} · سررسید {formatJalali(inv.dueDate, false)} ({relDayLabel(inv.dueDate)})</div></div>
           <b className="num">{moneyShort(invoiceRemaining(inv))}</b>
@@ -367,8 +374,8 @@ function Dashboard(props: any) {
         {overdue.length > 0 && <button className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => onGo('invoices')}>مشاهده همه فاکتورها</button>}
       </div>
       <div className="card card-pad">
-        <div className="card-head"><div><h3>آخرین تراکنش‌ها</h3><p>گردش حساب‌های شما</p></div></div>
-        {ledger.slice(0, 5).map((r: any) => <div className="list-row" key={r.id}>
+        <div className="card-head"><div><h3>آخرین تراکنش‌ها</h3><p>گردش حساب‌های شما</p></div><button className="btn btn-ghost btn-sm" style={{ marginInlineStart: 'auto' }} onClick={() => onGo('expenses')}>گردش کامل</button></div>
+        {ledger.slice(0, 7).map((r: any) => <div className="list-row" key={r.id}>
           <span className="ico" style={{ width: 34, height: 34, borderRadius: 10, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: r.kind === 'income' ? 'var(--green-bg)' : 'var(--red-bg)', color: r.kind === 'income' ? 'var(--green)' : 'var(--red)' }}>{r.kind === 'income' ? <IconArrowDown width={16} height={16} /> : <IconArrowUp width={16} height={16} />}</span>
           <div className="grow"><div className="t">{r.title}</div><div className="s">{r.sub} · {formatJalali(r.date, false)}</div></div>
           <b className="num" style={{ color: r.kind === 'income' ? 'var(--green)' : 'var(--red)' }}>{r.amount === 0 ? 'انتقال داخلی' : (r.kind === 'income' ? '+' : '−') + ' ' + moneyShort(r.amount)}</b>
@@ -376,10 +383,11 @@ function Dashboard(props: any) {
       </div>
       <div className="card card-pad">
         <div className="card-head"><div><h3>پروژه‌های در جریان</h3><p>{faNum(activeProjects.length)} پروژه فعال</p></div></div>
-        {activeProjects.slice(0, 4).map((p: Project) => <div key={p.id} style={{ padding: '8px 0', borderBottom: '1px solid #F0F1F0' }}>
+        {activeProjects.slice(0, 5).map((p: Project) => <div key={p.id} style={{ padding: '8px 0', borderBottom: '1px solid #F0F1F0' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b style={{ fontSize: 13.5 }}>{p.name}</b><span className="num" style={{ fontSize: 12.5, color: 'var(--muted)' }}>{faNum(p.progress)}٪</span></div>
           <div className="progress" style={{ margin: '7px 0 5px' }}><div style={{ width: p.progress + '%' }} /></div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)' }}><span>{clientById[p.clientId]?.company || ''}</span><span>مهلت: {formatJalali(p.deadline, false)} · {relDayLabel(p.deadline)}</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)', marginTop: 2 }}><span>بودجه: {moneyShort(p.budget)}</span><span>فاکتور‌شده: {moneyShort(db.invoices.filter((i: Invoice) => i.projectId === p.id && i.status !== 'cancelled').reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0))}</span></div>
         </div>)}
         <button className="btn btn-ghost btn-sm" style={{ marginTop: 12 }} onClick={() => onGo('projects')}>همه پروژه‌ها</button>
       </div>
@@ -484,7 +492,7 @@ function ClientsPage({ db, onNew, onEdit, onDetail, onNewInvoice, toast }: any) 
     <div className="toolbar"><div className="searchbox"><IconSearch /><input placeholder="جستجوی نام، شرکت یا موبایل…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="spacer" /><span style={{ color: 'var(--muted)', fontSize: 13 }}>{faNum(list.length)} مشتری</span><button className="btn btn-accent" onClick={onNew}><IconPlus /> مشتری جدید</button></div>
     {list.length === 0 ? <div className="card"><Empty title="مشتری‌ای پیدا نشد" desc="اولین مشتری آژانس را اضافه کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> افزودن مشتری</button>} /></div> :
       <div className="cards-grid">{list.map((c: Client) => { const st = stats(c.id); return <article className="card client-card" key={c.id}>
-        <div className="top"><Avatar name={c.company || c.name} size={46} /><div style={{ flex: 1, minWidth: 0 }}><h4>{c.company || c.name}</h4><div className="co">{c.name} · {c.phone}</div></div></div>
+        <div className="top"><Avatar name={c.company || c.name} size={46} /><div style={{ flex: 1, minWidth: 0 }}><h4>{c.company || c.name}</h4><div className="co">{c.name} · {c.phone}</div>{c.email && <div className="co" style={{ fontSize: 12 }} dir="ltr">{c.email}</div>}</div></div>
         <div className="stat-mini"><div><small>کل صورتحساب</small><b className="num">{moneyShort(st.invoiced)}</b></div><div><small>دریافتی</small><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(st.paid)}</b></div><div><small>بدهی</small><b className="num" style={{ color: st.owed ? 'var(--red)' : 'var(--muted)' }}>{st.owed ? moneyShort(st.owed) : 'تسویه'}</b></div></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, fontSize: 12.5, color: 'var(--muted)' }}><span>{faNum(st.projects)} پروژه · از {formatJalali(c.createdAt, false)}</span></div>
         <div style={{ display: 'flex', gap: 8, marginTop: 13 }}><button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => onDetail(c.id)}><IconEye width={15} height={15} /> پرونده مشتری</button><button className="btn btn-accent btn-sm" style={{ flex: 1 }} onClick={() => onNewInvoice(c)}><IconPlus width={15} height={15} /> فاکتور</button><button className="icon-btn" onClick={() => onEdit(c)}><IconEdit width={15} height={15} /></button></div>
@@ -510,7 +518,8 @@ function ProjectsPage({ db, clientById, onNew, onEdit, onDelete }: any) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)' }}><Avatar name={c?.company || '?'} size={26} />{c?.company || c?.name} · مهلت {formatJalali(p.deadline, false)} <span className="tag">{relDayLabel(p.deadline)}</span></div>
           <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'var(--muted)', marginBottom: 6 }}><span>پیشرفت کار</span><b style={{ color: 'var(--ink)' }}>{faNum(p.progress)}٪</b></div><div className="progress"><div style={{ width: p.progress + '%' }} /></div></div>
           <div className="stat-mini" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}><div><small>بودجه پروژه</small><b className="num">{moneyShort(p.budget)}</b></div><div><small>فاکتور شده</small><b className="num">{moneyShort(invoiced)}</b></div><div><small>دریافت‌شده</small><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(paid)}</b></div></div>
-          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{p.budget && invoiced >= p.budget ? 'بودجه کامل صورتحساب شده است' : `مانده قابل صورتحساب از بودجه: ${moneyShort(left)}`}</div>
+          {p.description && <p className="proj-desc">{p.description}</p>}
+          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{faNum(invs.length)} فاکتور صادر شده · {p.budget && invoiced >= p.budget ? 'بودجه کامل صورتحساب شده است' : `مانده قابل صورتحساب از بودجه: ${moneyShort(left)}`}</div>
           <div style={{ display: 'flex', gap: 8 }}><button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => onEdit(p)}><IconEdit width={14} height={14} /> ویرایش / پیشرفت</button><button className="icon-btn" onClick={() => onDelete(p)}><IconTrash width={15} height={15} /></button></div>
         </article> })}</div>}
   </>
@@ -536,6 +545,7 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
         {a.type === 'bank' && <span className="bank-chip" aria-hidden></span>}<div className="acct-meta" style={{ color: 'var(--muted)', fontSize: 12.5 }}>{meta.label}{a.note ? ' · ' + a.note : ''}</div>
         <div className="num acct-bal" style={{ fontWeight: 800, fontSize: 20, marginTop: 10, color: bal < 0 ? 'var(--red)' : 'var(--ink)' }}>{money(bal)}</div>
         <small className="acct-open" style={{ color: 'var(--muted)' }}>موجودی اولیه: {moneyShort(a.openingBalance)}</small>
+        <div className="acct-open" style={{ color: 'var(--muted)', fontSize: 12, marginTop: 5 }}>{faNum(ledger.filter((r: any) => r.accountId === a.id).length)} تراکنش ثبت‌شده در این حساب</div>
       </div> })}
     </div>
     <div className="card card-pad"><div className="card-head"><div><h3>{sel === 'all' ? 'گردش همه حساب‌ها' : db.accounts.find((a: Account) => a.id === sel)?.name}</h3><p>آخرین تراکنش‌ها — برای فیلتر، روی کارت حساب کلیک کنید</p></div><button className="btn btn-ghost btn-sm" onClick={() => downloadCSV('ledger.csv', [['عنوان', 'شرح', 'تاریخ', 'مبلغ'], ...rows.map((r: any) => [r.title, r.sub, formatJalali(r.date), String(r.kind === 'income' ? r.amount : -r.amount)])])}><IconDownload /> خروجی گردش</button></div>
