@@ -95,6 +95,14 @@ export function seedDB(): DB {
     transfers: [
       { id: uid(), fromId: accBank, toId: accCash, amount: 5_000_000, date: offsetISO(-10), note: 'شارژ صندوق دفتر' },
     ],
+    services: [
+      { id: uid(), title: 'طراحی هویت بصری', price: 18_000_000, unit: 'پروژه' },
+      { id: uid(), title: 'طراحی و توسعه وب‌سایت', price: 45_000_000, unit: 'پروژه' },
+      { id: uid(), title: 'مدیریت شبکه‌های اجتماعی', price: 12_000_000, unit: 'ماه' },
+      { id: uid(), title: 'مشاوره برندینگ', price: 3_500_000, unit: 'جلسه' },
+      { id: uid(), title: 'تولید محتوای متنی', price: 850_000, unit: 'مورد' },
+      { id: uid(), title: 'پشتیبانی فنی', price: 600_000, unit: 'ساعت' },
+    ],
     settings: {
       businessName: 'استودیو پیشرو', businessSub: 'آژانس خدمات دیجیتال — طراحی، برندینگ و تبلیغات',
       phone: '021-2234 5678', email: 'hello@pishro.studio', address: 'تهران، سعادت‌آباد، خیابان سرو، ساختمان نوآوران، طبقه 3',

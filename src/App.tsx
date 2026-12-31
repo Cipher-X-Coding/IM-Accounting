@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome } from './types'
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './types'
+import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome, Service } from './types'
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SERVICE_UNITS } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
 import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, jalaliMonthKey, JALALI_MONTHS } from './utils'
@@ -62,7 +62,7 @@ function Sparkline({ values }: { values: number[] }) {
 function loadDB(): DB {
   try {
     const raw = localStorage.getItem(LS_KEY)
-    if (raw) { const p = JSON.parse(raw); if (p && p.accounts && p.invoices) return p }
+    if (raw) { const p = JSON.parse(raw); if (p && p.accounts && p.invoices) { if (!Array.isArray(p.services)) p.services = seedDB().services; return p } }
   } catch {}
   return seedDB()
 }
@@ -961,8 +961,27 @@ function SettingsPage({ db, setDb, toast, askConfirm }: any) {
   const fileRef = useRef<HTMLInputElement>(null)
   const save = () => { setDb((d: DB) => ({ ...d, settings: s })); toast('تنظیمات ذخیره شد — در فاکتورها اعمال می‌شود') }
   const exportJSON = () => { const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'taraz-backup.json'; a.click(); URL.revokeObjectURL(url); toast('پشتیبان دانلود شد') }
-  const importJSON = (f: File) => { f.text().then(txt => { try { const p = JSON.parse(txt); if (!p.accounts || !p.invoices) throw 0; setDb(p); toast('پشتیبان بازیابی شد') } catch { toast('فایل پشتیبان معتبر نیست', 'err') } }) }
+  const importJSON = (f: File) => { f.text().then(txt => { try { const p = JSON.parse(txt); if (!p.accounts || !p.invoices) throw 0; if (!Array.isArray(p.services)) p.services = []; setDb(p); toast('پشتیبان بازیابی شد') } catch { toast('فایل پشتیبان معتبر نیست', 'err') } }) }
   const set = (k: string, v: any) => setS({ ...s, [k]: v })
+  const [svcTitle, setSvcTitle] = useState('')
+  const [svcPrice, setSvcPrice] = useState(0)
+  const [svcUnit, setSvcUnit] = useState('پروژه')
+  const [editSvcId, setEditSvcId] = useState<string | null>(null)
+  const [eTitle, setETitle] = useState('')
+  const [ePrice, setEPrice] = useState(0)
+  const [eUnit, setEUnit] = useState('پروژه')
+  const saveServices = (list: Service[]) => setDb((d: DB) => ({ ...d, services: list }))
+  const addSvc = () => {
+    if (!svcTitle.trim()) { toast('نام خدمت را وارد کنید', 'err'); return }
+    saveServices([...(db.services || []), { id: uid(), title: svcTitle.trim(), price: svcPrice || 0, unit: svcUnit }])
+    setSvcTitle(''); setSvcPrice(0); setSvcUnit('پروژه'); toast('خدمت اضافه شد')
+  }
+  const startEditSvc = (sv: Service) => { setEditSvcId(sv.id); setETitle(sv.title); setEPrice(sv.price); setEUnit(sv.unit) }
+  const saveEditSvc = () => {
+    if (!eTitle.trim()) { toast('نام خدمت را وارد کنید', 'err'); return }
+    saveServices((db.services || []).map((x: Service) => x.id === editSvcId ? { ...x, title: eTitle.trim(), price: ePrice || 0, unit: eUnit } : x))
+    setEditSvcId(null); toast('خدمت به‌روز شد')
+  }
   return <div className="settings-grid">
     <div className="card card-pad"><div className="card-head"><div><h3>مشخصات کسب‌وکار</h3><p>این اطلاعات روی سربرگ فاکتور چاپ می‌شود</p></div></div>
       <div className="form-grid">
@@ -986,7 +1005,38 @@ function SettingsPage({ db, setDb, toast, askConfirm }: any) {
         <div className="calc-box" style={{ marginTop: 14 }}><div className="r"><span>مثال روی 10 میلیون تومان</span><b>{moneyShort(10_000_000 * (s.defaultTax || 0) / 100)}</b></div><div className="r"><span>جمع با مالیات</span><b>{moneyShort(10_000_000 + 10_000_000 * (s.defaultTax || 0) / 100)}</b></div></div>
         <div className="modal-actions"><button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> ذخیره مالیات</button></div>
       </div>
-      <div className="card card-pad"><div className="card-head"><div><h3>پشتیبان‌گیری داده‌ها</h3><p>همه اطلاعات فعلاً فقط روی همین مرورگر ذخیره می‌شود</p></div></div>
+            <div className="card card-pad"><div className="card-head"><div><h3>خدمات و تعرفه‌ها</h3><p>خدماتی که ارائه می‌دهید؛ هنگام صدور فاکتور با یک انتخاب به سطرهای فاکتور اضافه می‌شوند</p></div></div>
+        {(db.services || []).length === 0 && <p style={{ color: 'var(--muted)', fontSize: 13, margin: '4px 0 0' }}>هنوز خدمتی تعریف نشده است. اولین خدمت را از فرم پایین اضافه کنید.</p>}
+        {(db.services || []).map((sv: Service) => editSvcId === sv.id ? (
+          <div className="svc-row" key={sv.id}>
+            <div className="svc-edit">
+              <div style={{ flex: '1 1 150px' }}><Field label="نام خدمت"><input className="input" value={eTitle} onChange={e => setETitle(e.target.value)} /></Field></div>
+              <div style={{ flex: '1 1 130px' }}><Field label="قیمت واحد (تومان)"><NumInput value={ePrice} onChange={setEPrice} placeholder="0" /></Field></div>
+              <div style={{ flex: '0 1 130px' }}><Field label="واحد"><Select value={eUnit} onChange={setEUnit} options={SERVICE_UNITS.map(u => ({ value: u, label: u }))} /></Field></div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button className="btn btn-accent btn-sm" onClick={saveEditSvc}><IconCheck width={15} height={15} /> ذخیره</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setEditSvcId(null)}>انصراف</button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="svc-row" key={sv.id}>
+            <div className="grow">
+              <span className="svc-tt">{sv.title}</span> <span className="svc-unit">هر {sv.unit}</span>
+              <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>مبلغ واحد: <b className="num" style={{ color: 'var(--ink)' }}>{moneyShort(sv.price)}</b></div>
+            </div>
+            <button type="button" className="icon-btn plain" aria-label="ویرایش خدمت" onClick={() => startEditSvc(sv)}><IconEdit width={16} height={16} /></button>
+            <button type="button" className="icon-btn plain" aria-label="حذف خدمت" onClick={() => askConfirm('حذف خدمت', `«${sv.title}» حذف شود؟`, () => { saveServices((db.services || []).filter((x: Service) => x.id !== sv.id)); toast('خدمت حذف شد') })}><IconTrash width={16} height={16} /></button>
+          </div>
+        ))}
+        <div className="svc-add">
+          <div style={{ flex: '1 1 150px' }}><Field label="نام خدمت"><input className="input" placeholder="مثلاً طراحی لوگو" value={svcTitle} onChange={e => setSvcTitle(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') addSvc() }} /></Field></div>
+          <div style={{ flex: '1 1 130px' }}><Field label="قیمت واحد (تومان)"><NumInput value={svcPrice} onChange={setSvcPrice} placeholder="0" /></Field></div>
+          <div style={{ flex: '0 1 130px' }}><Field label="واحد"><Select value={svcUnit} onChange={setSvcUnit} options={SERVICE_UNITS.map(u => ({ value: u, label: u }))} /></Field></div>
+          <button className="btn btn-accent" onClick={addSvc}><IconPlus width={16} height={16} /> افزودن خدمت</button>
+        </div>
+      </div>
+<div className="card card-pad"><div className="card-head"><div><h3>پشتیبان‌گیری داده‌ها</h3><p>همه اطلاعات فعلاً فقط روی همین مرورگر ذخیره می‌شود</p></div></div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button className="btn btn-ghost" onClick={exportJSON}><IconDownload /> دانلود پشتیبان (JSON)</button>
           <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}><IconUpload /> بازیابی پشتیبان</button>
@@ -1034,6 +1084,7 @@ function SumChips({ items, onGo }: { items: { label: string; value: string; step
 function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any) {
   const isNew = !inv
   const [step, setStep] = useState(0)
+  const [svcPick, setSvcPick] = useState('')
   const steps = ['مشتری', 'خدمات و مبلغ', 'سررسید و صدور']
   const [number, setNumber] = useState(inv?.number || nextInvoiceNumber(db))
   const [clientId, setClientId] = useState(inv?.clientId || db.clients[0]?.id || '')
@@ -1046,6 +1097,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
   const [notes, setNotes] = useState(inv?.notes || '')
   const [status, setStatus] = useState<Invoice['status']>(inv?.status || 'sent')
   const [items, setItems] = useState(inv?.items?.length ? inv.items : [{ id: uid(), desc: '', qty: 1, rate: 0 }])
+  const addFromService = () => { const sv = (db.services || []).find((x: any) => x.id === svcPick); if (!sv) return; setItems([...items, { id: uid(), desc: sv.title, qty: 1, rate: sv.price }]); setSvcPick('') }
   const sub = items.reduce((s: number, i: any) => s + i.qty * i.rate, 0)
   const disc = Math.round(sub * discountPct / 100); const tax = Math.round((sub - disc) * taxRate / 100); const total = sub - disc + tax
   const validItems = items.filter((i: any) => i.desc.trim() && i.rate > 0)
@@ -1088,6 +1140,10 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
     {step === 1 && <div className="step-panel" key="s1">
       <h4 className="step-title">خدمات و مبلغ</h4>
       <p className="step-sub">هر سطری که بنویسید، جمع آن خودکار حساب می‌شود.</p>
+      {(db.services || []).length > 0 && <div className="svc-quick">
+        <Select small searchable value={svcPick} onChange={setSvcPick} placeholder="انتخاب سریع از خدمات تعریف‌شده در تنظیمات" options={(db.services || []).map((sv: Service) => ({ value: sv.id, label: sv.title, sub: moneyShort(sv.price) }))} />
+        <button type="button" className="btn btn-ghost btn-sm" disabled={!svcPick} onClick={addFromService}><IconPlus width={15} height={15} /> افزودن به فاکتور</button>
+      </div>}
       <div className="items-head"><span>شرح خدمت</span><span>تعداد / ساعت</span><span>مبلغ واحد (تومان)</span><span></span></div>
       {items.map((it: any, idx: number) => <div className="item-row" key={it.id}>
         <input className="input" placeholder="مثلاً طراحی صفحه فرود" value={it.desc} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, desc: e.target.value } : x))} />

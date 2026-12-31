@@ -1179,3 +1179,14 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .ab-foot{font-size:13px;margin-top:7px}
   .acct-wm svg{width:160px;height:160px}
 }
+
+/* ——— Services catalog (settings) + invoice quick-add ——— */
+.svc-row{display:flex;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid #F0F1F0}
+.svc-row:last-child{border-bottom:0}
+.svc-row .grow{flex:1;min-width:0}
+.svc-tt{font-weight:700;font-size:14px}
+.svc-unit{font-size:11px;background:var(--accent-light);color:var(--accent);border-radius:99px;padding:2px 9px;font-weight:650;white-space:nowrap}
+.svc-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:flex-end}
+.svc-edit{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;width:100%}
+.svc-quick{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.svc-quick .cselect{flex:1;min-width:200px}

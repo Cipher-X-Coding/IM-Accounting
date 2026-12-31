@@ -20,13 +20,15 @@ export interface OtherIncome {
   id: string; title: string; category: string; amount: number; date: string; accountId: string; notes?: string; createdAt: string
 }
 export interface Transfer { id: string; fromId: string; toId: string; amount: number; date: string; note?: string }
+export interface Service { id: string; title: string; price: number; unit: string }
 export interface Settings {
   businessName: string; businessSub: string; phone: string; email: string; address: string
   sheba: string; cardNumber: string; defaultTax: number; taxTitle: string; ownerName: string
 }
 export interface DB {
   accounts: Account[]; clients: Client[]; projects: Project[]; invoices: Invoice[]
-  expenses: Expense[]; incomes: OtherIncome[]; transfers: Transfer[]; settings: Settings
+  expenses: Expense[]; incomes: OtherIncome[]; transfers: Transfer[]; services: Service[]; settings: Settings
 }
 export const EXPENSE_CATEGORIES = ['حقوق و دستمزد','اجاره و دفتر','تبلیغات و بازاریابی','نرم‌افزار و اشتراک','حمل‌ونقل','پذیرایی و مهمانی','آموزش','خدمات برون‌سپاری','تجهیزات','مالیات و عوارض','سایر هزینه‌ها']
 export const INCOME_CATEGORIES = ['فروش خدمات','مشاوره','سود بانکی','سایر درآمدها']
+export const SERVICE_UNITS = ['پروژه', 'ساعت', 'جلسه', 'ماه', 'مورد']
