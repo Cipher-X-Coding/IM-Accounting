@@ -187,7 +187,7 @@ export default function App() {
           {view === 'expenses' && <button className="btn btn-ghost" onClick={() => pageActionsRef.current?.onExport?.()}><IconDownload /> خروجی Excel</button>}
           {view === 'expenses'
             ? (pageActionLabel ? <button className="btn btn-accent" onClick={() => pageActionsRef.current?.onPrimary?.()}><IconPlus /> {pageActionLabel}</button> : null)
-            : <button className="btn btn-accent" onClick={() => setInvModal({ mode: 'new' })}><IconPlus /> فاکتور جدید</button>}
+            : (view !== 'clients' && <button className="btn btn-accent" onClick={() => setInvModal({ mode: 'new' })}><IconPlus /> فاکتور جدید</button>)}
         </div>
 
         {view === 'dashboard' && <Dashboard db={db} series={series} curIncome={curIncome} prevIncome={prevIncome} curExpense={curExpense} prevExpense={prevExpense} outstanding={outstanding} overdueAmt={overdueAmt} overdueCount={overdueCount} ledger={ledger} clientById={clientById}
