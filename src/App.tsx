@@ -3,7 +3,7 @@ import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome } from
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
-import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, JALALI_MONTHS } from './utils'
+import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, jalaliMonthKey, JALALI_MONTHS } from './utils'
 import { Select, JalaliDatePicker, Tick, NumField } from './controls'
 import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
@@ -779,6 +779,22 @@ function ReportsPage({ db, clientById, series, toast }: any) {
     const m = new Map<string, number>(); db.invoices.filter((i: Invoice) => i.status !== 'cancelled' && inPeriod(i.issueDate)).forEach((i: Invoice) => m.set(i.clientId, (m.get(i.clientId) || 0) + invoiceTotal(i)))
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   }, [db.invoices, period])
+  const acctNameOf = (id: string) => db.accounts.find((a: Account) => a.id === id)?.name || ''
+  const cfDetails = useMemo(() => {
+    const m = new Map<string, any[]>()
+    const push = (date: string, item: any) => { const k = jalaliMonthKey(date); const arr = m.get(k); if (arr) arr.push(item); else m.set(k, [item]) }
+    db.invoices.filter((i: Invoice) => i.status !== 'cancelled').forEach((inv: Invoice) => {
+      const c = clientById[inv.clientId]
+      inv.payments.forEach((p: any) => push(p.date, { kind: 'in', title: (c?.company || c?.name || 'مشتری'), sub: `تسویه فاکتور ${inv.number}`, date: p.date, amount: p.amount }))
+    })
+    db.incomes.forEach((i: OtherIncome) => push(i.date, { kind: 'in', title: i.title, sub: i.category + (acctNameOf(i.accountId) ? ' · ' + acctNameOf(i.accountId) : ''), date: i.date, amount: i.amount }))
+    db.expenses.forEach((e: Expense) => push(e.date, { kind: 'out', title: e.title, sub: e.category + (acctNameOf(e.accountId) ? ' · ' + acctNameOf(e.accountId) : ''), date: e.date, amount: e.amount }))
+    m.forEach(v => v.sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount))
+    return m
+  }, [db, clientById])
+  const cfCum = useMemo(() => { const m = new Map<string, number>(); let c = 0; series.forEach((s: any) => { c += s.profit; m.set(s.key, c) }); return m }, [series])
+  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>(() => series.length ? { [series[series.length - 1].key]: true } : {})
+
   return <>
     <div className="toolbar report-toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '6 ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost report-print" aria-label="چاپ گزارش" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button></div>
     <div className="kpis reports-kpis">
@@ -802,10 +818,35 @@ function ReportsPage({ db, clientById, series, toast }: any) {
         {topClients.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>فاکتوری در این دوره صادر نشده است.</p> : topClients.map(([cid, amt]: any, idx: number) => { const c = clientById[cid]; return <div className="list-row" key={cid}><b style={{ color: 'var(--faint)', width: 20 }}>{faNum(idx + 1)}</b><Avatar name={c?.company || c?.name || '?'} size={32} /><div className="grow"><div className="t">{c?.company || c?.name}</div><div className="s">{c?.name}</div></div><b className="num">{moneyShort(amt)}</b></div> })}
       </div>
     </div>
-    <div className="card card-pad"><div className="card-head"><div><h3>جریان نقدی ماهانه</h3><p>دریافت و پرداخت در 6 ماه اخیر — برای تصمیم‌گیری درباره نقدینگی</p></div></div>
-      <div className="table-wrap"><table className="cf-table"><thead><tr><th>ماه</th><th>دریافت</th><th>پرداخت</th><th>خالص ماه</th><th>تجمعی</th></tr></thead><tbody>
-        {(() => { let cum = 0; return series.map((s: any) => { cum += s.profit; return <tr key={s.key}><td className="row-main">{s.label}</td><td className="num money-in">{money(s.income)}</td><td className="num" style={{ color: 'var(--red)' }}>{money(s.expense)}</td><td className="num" style={{ fontWeight: 750, color: s.profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{s.profit >= 0 ? '+ ' : '− '}{moneyShort(Math.abs(s.profit))}</td><td className="num">{moneyShort(cum)}</td></tr> }) })()}
-      </tbody></table></div>
+    <div className="card card-pad"><div className="card-head"><div><h3>جریان نقدی ماهانه</h3><p>روی هر ماه بزنید تا ریز تراکنش‌هایش را ببینید</p></div></div>
+      <div className="cf-list">
+        {series.map((s: any) => {
+          const open = !!openMonths[s.key]
+          const items = cfDetails.get(s.key) || []
+          const cum = cfCum.get(s.key) || 0
+          return <div className={`cf-month ${open ? 'open' : ''}`} key={s.key}>
+            <button type="button" className="cf-row" onClick={() => setOpenMonths(o => ({ ...o, [s.key]: !o[s.key] }))} aria-expanded={open}>
+              <span className="cf-m">{s.label}<small>{faNum(items.length)} تراکنش</small></span>
+              <span className="cf-stats">
+                <span className="cf-s"><label>دریافتی</label><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(s.income)}</b></span>
+                <span className="cf-s"><label>پرداختی</label><b className="num" style={{ color: 'var(--red)' }}>{moneyShort(s.expense)}</b></span>
+                <span className="cf-s"><label>خالص ماه</label><b className="num" style={{ color: s.profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{s.profit >= 0 ? '+ ' : '− '}{moneyShort(Math.abs(s.profit))}</b></span>
+              </span>
+              <span className="cf-ch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
+            </button>
+            {open && <div className="cf-detail">
+              {items.length === 0 ? <p className="cf-empty">تراکنشی در این ماه ثبت نشده است.</p> : items.map((it: any, idx: number) => (
+                <div className="cf-item" key={idx}>
+                  <span className={`cf-ic ${it.kind === 'in' ? 'in' : 'out'}`}>{it.kind === 'in' ? <IconArrowUp /> : <IconArrowDown />}</span>
+                  <div className="cf-it"><div className="t">{it.title}</div><div className="s">{it.sub} · {formatJalali(it.date, false)}</div></div>
+                  <b className="num" style={{ color: it.kind === 'in' ? 'var(--green)' : 'var(--red)' }}>{it.kind === 'in' ? '+ ' : '− '}{moneyShort(it.amount)}</b>
+                </div>
+              ))}
+              <div className="cf-foot">تجمعی تا پایان {s.label}: <b className="num" style={{ color: cum >= 0 ? 'var(--green)' : 'var(--red)' }}>{cum >= 0 ? '+ ' : '− '}{moneyShort(Math.abs(cum))}</b></div>
+            </div>}
+          </div>
+        })}
+      </div>
     </div>
   </>
 }
