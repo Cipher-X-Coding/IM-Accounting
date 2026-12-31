@@ -780,8 +780,8 @@ function ReportsPage({ db, clientById, series, toast }: any) {
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   }, [db.invoices, period])
   return <>
-    <div className="toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '6 ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button></div>
-    <div className="kpis" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
+    <div className="toolbar report-toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '6 ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost report-print" aria-label="چاپ گزارش" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button></div>
+    <div className="kpis reports-kpis">
       <div className="card kpi"><div className="label">درآمد فاکتورها</div><div className="val"><CountUp value={invRevenue} format={moneyShort} /></div><div className="foot">بر مبنای صدور فاکتور</div></div>
       <div className="card kpi"><div className="label">دریافت نقدی واقعی</div><div className="val" style={{ color: 'var(--green)' }}><CountUp value={cashIn + otherInc} format={moneyShort} /></div><div className="foot">واریز به حساب‌ها + سایر درآمد</div></div>
       <div className="card kpi"><div className="label">کل هزینه‌ها</div><div className="val" style={{ color: 'var(--red)' }}><CountUp value={totalExp} format={moneyShort} /></div></div>
@@ -803,7 +803,7 @@ function ReportsPage({ db, clientById, series, toast }: any) {
       </div>
     </div>
     <div className="card card-pad"><div className="card-head"><div><h3>جریان نقدی ماهانه</h3><p>دریافت و پرداخت در 6 ماه اخیر — برای تصمیم‌گیری درباره نقدینگی</p></div></div>
-      <div className="table-wrap"><table><thead><tr><th>ماه</th><th>دریافت</th><th>پرداخت</th><th>خالص ماه</th><th>تجمعی</th></tr></thead><tbody>
+      <div className="table-wrap"><table className="cf-table"><thead><tr><th>ماه</th><th>دریافت</th><th>پرداخت</th><th>خالص ماه</th><th>تجمعی</th></tr></thead><tbody>
         {(() => { let cum = 0; return series.map((s: any) => { cum += s.profit; return <tr key={s.key}><td className="row-main">{s.label}</td><td className="num money-in">{money(s.income)}</td><td className="num" style={{ color: 'var(--red)' }}>{money(s.expense)}</td><td className="num" style={{ fontWeight: 750, color: s.profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{s.profit >= 0 ? '+ ' : '− '}{moneyShort(Math.abs(s.profit))}</td><td className="num">{moneyShort(cum)}</td></tr> }) })()}
       </tbody></table></div>
     </div>
