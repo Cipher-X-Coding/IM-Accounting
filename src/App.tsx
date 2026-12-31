@@ -55,7 +55,7 @@ function CountUp({ value, format }: { value: number; format: (n: number) => stri
   }, [value])
   return <>{format(Math.round(disp))}</>
 }
-/** اسپارک‌لاین روند سود ۶ ماه اخیر برای سایدبار */
+/** اسپارک‌لاین روند سود 6 ماه اخیر برای سایدبار */
 function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) return null
   const min = Math.min(...values), max = Math.max(...values), range = max - min || 1
@@ -241,7 +241,7 @@ function Delta({ cur, prev, invert }: { cur: number; prev: number; invert?: bool
   const v = pctChange(cur, prev)
   if (v === null) return <span className="delta" style={{ color: 'var(--muted)' }}>—</span>
   const good = invert ? v < 0 : v >= 0
-  return <span className={`delta ${good ? 'up' : 'down'}`}>{v >= 0 ? '▲' : '▼'} {faNum(Math.abs(v))}٪</span>
+  return <span className={`delta ${good ? 'up' : 'down'}`}>{v >= 0 ? '▲' : '▼'} {faNum(Math.abs(v))}%</span>
 }
 function Dashboard(props: any) {
   const { db, series, curIncome, prevIncome, curExpense, prevExpense, outstanding, overdueAmt, overdueCount, ledger, clientById, onNewInvoice, onNewExpense, onNewClient, onTransfer, onViewInvoice, onPayInvoice, onGo, onViewClient } = props
@@ -284,7 +284,7 @@ function Dashboard(props: any) {
     <div className="kpis kpis-dash">
       <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconArrowDown /></span> درآمد این ماه</div><div className="val"><CountUp value={curIncome} format={moneyShort} /></div><div className="foot"><Delta cur={curIncome} prev={prevIncome} /> نسبت به ماه قبل</div></div>
       <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconArrowUp /></span> هزینه این ماه</div><div className="val"><CountUp value={curExpense} format={moneyShort} /></div><div className="foot"><Delta cur={curExpense} prev={prevExpense} invert /> نسبت به ماه قبل</div></div>
-      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart /></span> سود خالص این ماه</div><div className="val" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profit} format={moneyShort} /></div><div className="foot">حاشیه سود <b>{curIncome ? faNum(margin) + '٪' : '—'}</b> · <Delta cur={profit} prev={prevIncome - prevExpense} /> ماه قبل</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart /></span> سود خالص این ماه</div><div className="val" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profit} format={moneyShort} /></div><div className="foot">حاشیه سود <b>{curIncome ? faNum(margin) + '%' : '—'}</b> · <Delta cur={profit} prev={prevIncome - prevExpense} /> ماه قبل</div></div>
       <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconClock /></span> قابل دریافت</div><div className="val"><CountUp value={outstanding} format={moneyShort} /></div><div className="foot">{overdueCount > 0 ? <><Badge tone="red">{faNum(overdueCount)} فاکتور سررسید گذشته</Badge></> : 'بدون بدهی سررسید گذشته ✓'}</div></div>
     </div>
 
@@ -312,20 +312,20 @@ function Dashboard(props: any) {
               <circle cx="48" cy="48" r={ringR} fill="none" stroke="#EEF0EE" strokeWidth="9" />
               <circle cx="48" cy="48" r={ringR} fill="none" stroke={profit >= 0 ? '#0E7C66' : '#F04438'} strokeWidth="9" strokeLinecap="round" strokeDasharray={ringC} strokeDashoffset={ringOffset} style={{ transition: 'stroke-dashoffset .9s cubic-bezier(.22,.8,.32,1)' }} />
             </svg>
-            <div className="ring-center"><b style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{curIncome ? faNum(margin) + '٪' : '—'}</b><small>حاشیه سود</small></div>
+            <div className="ring-center"><b style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{curIncome ? faNum(margin) + '%' : '—'}</b><small>حاشیه سود</small></div>
           </div>
           <div className="h-sub" style={{ marginTop: 8 }}>سود خالص این ماه<br /><b className="num" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)', fontSize: 14.5 }}>{moneyShort(profit)}</b></div>
         </div>
       </div>
       <div className="hero-split">
         {curIncome > 0 ? <>
-          <div className="split-text">از هر <b>۱۰۰ تومان</b> درآمد این ماه، <b style={{ color: 'var(--red)' }}>{faNum(expShare)} تومان</b> هزینه شده و <b style={{ color: 'var(--green)' }}>{faNum(Math.max(0, 100 - expShare))} تومان</b> سود مانده است.</div>
+          <div className="split-text">از هر <b>100 تومان</b> درآمد این ماه، <b style={{ color: 'var(--red)' }}>{faNum(expShare)} تومان</b> هزینه شده و <b style={{ color: 'var(--green)' }}>{faNum(Math.max(0, 100 - expShare))} تومان</b> سود مانده است.</div>
           <div className="split-track"><div className="seg-profit" style={{ width: Math.max(0, 100 - expShare) + '%' }} /><div className="seg-exp" style={{ width: Math.min(100, expShare) + '%' }} /></div>
-          <div className="split-legend"><span><i style={{ background: '#0E7C66' }} />سود — {faNum(Math.max(0, 100 - expShare))}٪</span><span><i style={{ background: '#F04438' }} />هزینه — {faNum(expShare)}٪</span></div>
+          <div className="split-legend"><span><i style={{ background: '#0E7C66' }} />سود — {faNum(Math.max(0, 100 - expShare))}%</span><span><i style={{ background: '#F04438' }} />هزینه — {faNum(expShare)}%</span></div>
         </> : <div className="split-text" style={{ color: 'var(--muted)' }}>هنوز در این ماه دریافتی ثبت نشده است؛ با ثبت اولین پرداخت مشتری، تحلیل درآمد/هزینه/سود اینجا نمایش داده می‌شود.</div>}
       </div>
       <div className="hero-trend">
-        <div className="trend-head"><span>روند سود خالص — ۶ ماه اخیر</span><span className="trend-note">سبز: سود ماه · قرمز: زیان ماه</span></div>
+        <div className="trend-head"><span>روند سود خالص — 6 ماه اخیر</span><span className="trend-note">سبز: سود ماه · قرمز: زیان ماه</span></div>
         <div className="mini-profit">{series.map((s: any) => <div className="mp-col" key={s.key} title={`${s.label}: ${money(s.profit)}`}><div className="mp-bar" style={{ height: `${Math.max(7, (Math.abs(s.profit) / maxProfitAbs) * 100)}%`, background: s.profit >= 0 ? '#0E7C66' : '#F04438', opacity: s.key === mk ? 1 : .62 }} /></div>)}</div>
         <div className="mini-labels">{series.map((s: any) => <span key={s.key} style={{ fontWeight: s.key === mk ? 750 : 400, color: s.key === mk ? 'var(--ink)' : undefined }}>{s.short}</span>)}</div>
       </div>
@@ -333,14 +333,14 @@ function Dashboard(props: any) {
 
     <div className="dash-grid">
       <div className="card card-pad">
-        <div className="card-head"><div><h3>جریان نقدی — ۶ ماه اخیر</h3><p>دریافت‌ها در برابر پرداخت‌ها (تومان)</p></div><div style={{ marginInlineStart: 'auto' }} className="legend"><span><i style={{ background: '#0E7C66' }} />دریافت</span><span><i style={{ background: '#F04438' }} />پرداخت</span></div></div>
+        <div className="card-head"><div><h3>جریان نقدی — 6 ماه اخیر</h3><p>دریافت‌ها در برابر پرداخت‌ها (تومان)</p></div><div style={{ marginInlineStart: 'auto' }} className="legend"><span><i style={{ background: '#0E7C66' }} />دریافت</span><span><i style={{ background: '#F04438' }} />پرداخت</span></div></div>
         <div className="bar-row">
           {series.map((s: any) => <div className="bar-col" key={s.key} title={`${s.label}\nدریافت: ${money(s.income)}\nپرداخت: ${money(s.expense)}`}>
             <div className="bar-pair"><div className="bar" style={{ height: `${Math.max(2, (s.income / maxV) * 100)}%`, width: 16, background: '#0E7C66' }} /><div className="bar" style={{ height: `${Math.max(2, (s.expense / maxV) * 100)}%`, width: 16, background: '#FECDC2' }} /></div><small>{s.short}</small>
           </div>)}
         </div>
         <div style={{ display: 'flex', gap: 18, marginTop: 14, fontSize: 13, color: 'var(--muted)', flexWrap: 'wrap' }}>
-          <span>مجموع دریافت ۶ ماه: <b style={{ color: 'var(--ink)' }}>{moneyShort(series.reduce((a: number, s: any) => a + s.income, 0))}</b></span>
+          <span>مجموع دریافت 6 ماه: <b style={{ color: 'var(--ink)' }}>{moneyShort(series.reduce((a: number, s: any) => a + s.income, 0))}</b></span>
           <span>مجموع پرداخت: <b style={{ color: 'var(--ink)' }}>{moneyShort(series.reduce((a: number, s: any) => a + s.expense, 0))}</b></span>
           <button className="btn btn-ghost btn-sm" style={{ marginInlineStart: 'auto' }} onClick={() => onGo('reports')}><IconChart /> گزارش کامل</button>
         </div>
@@ -357,7 +357,7 @@ function Dashboard(props: any) {
         <div className="donut-insight">
           <div><small>بیشترین هزینه کل دوره</small><b>{cats[0] ? `${cats[0][0]} · ${moneyShort(cats[0][1])}` : '—'}</b></div>
           <div><small>هزینه تکرارشونده این ماه</small><b>{moneyShort(recurringMonth)}</b></div>
-          <div><small>میانگین هزینه ماهانه (۶ ماه)</small><b>{moneyShort(allExpTotal / 6)}</b></div>
+          <div><small>میانگین هزینه ماهانه (6 ماه)</small><b>{moneyShort(allExpTotal / 6)}</b></div>
         </div>
       </div>
     </div>
@@ -384,7 +384,7 @@ function Dashboard(props: any) {
       <div className="card card-pad">
         <div className="card-head"><div><h3>پروژه‌های در جریان</h3><p>{faNum(activeProjects.length)} پروژه فعال</p></div></div>
         {activeProjects.slice(0, 5).map((p: Project) => <div key={p.id} style={{ padding: '8px 0', borderBottom: '1px solid #F0F1F0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b style={{ fontSize: 13.5 }}>{p.name}</b><span className="num" style={{ fontSize: 12.5, color: 'var(--muted)' }}>{faNum(p.progress)}٪</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b style={{ fontSize: 13.5 }}>{p.name}</b><span className="num" style={{ fontSize: 12.5, color: 'var(--muted)' }}>{faNum(p.progress)}%</span></div>
           <div className="progress" style={{ margin: '7px 0 5px' }}><div style={{ width: p.progress + '%' }} /></div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)' }}><span>{clientById[p.clientId]?.company || ''}</span><span>مهلت: {formatJalali(p.deadline, false)} · {relDayLabel(p.deadline)}</span></div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--muted)', marginTop: 2 }}><span>بودجه: {moneyShort(p.budget)}</span><span>فاکتور‌شده: {moneyShort(db.invoices.filter((i: Invoice) => i.projectId === p.id && i.status !== 'cancelled').reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0))}</span></div>
@@ -516,7 +516,7 @@ function ProjectsPage({ db, clientById, onNew, onEdit, onDelete }: any) {
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}><span className="tag">{p.service}</span><Badge tone={meta[p.status].tone}>{meta[p.status].label}</Badge></div>
           <h4>{p.name}</h4>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)' }}><Avatar name={c?.company || '?'} size={26} />{c?.company || c?.name} · مهلت {formatJalali(p.deadline, false)} <span className="tag">{relDayLabel(p.deadline)}</span></div>
-          <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'var(--muted)', marginBottom: 6 }}><span>پیشرفت کار</span><b style={{ color: 'var(--ink)' }}>{faNum(p.progress)}٪</b></div><div className="progress"><div style={{ width: p.progress + '%' }} /></div></div>
+          <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'var(--muted)', marginBottom: 6 }}><span>پیشرفت کار</span><b style={{ color: 'var(--ink)' }}>{faNum(p.progress)}%</b></div><div className="progress"><div style={{ width: p.progress + '%' }} /></div></div>
           <div className="stat-mini" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}><div><small>بودجه پروژه</small><b className="num">{moneyShort(p.budget)}</b></div><div><small>فاکتور شده</small><b className="num">{moneyShort(invoiced)}</b></div><div><small>دریافت‌شده</small><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(paid)}</b></div></div>
           {p.description && <p className="proj-desc">{p.description}</p>}
           <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{faNum(invs.length)} فاکتور صادر شده · {p.budget && invoiced >= p.budget ? 'بودجه کامل صورتحساب شده است' : `مانده قابل صورتحساب از بودجه: ${moneyShort(left)}`}</div>
@@ -533,17 +533,17 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
   const iconFor = (t: Account['type']) => typeIcon(t)
   function typeIcon(t: string) { if (t === 'cash') return <IconCash />; if (t === 'card') return <IconCard />; return <IconWallet /> }
   return <>
-    <div className="toolbar"><div><b style={{ fontSize: 15 }}>موجودی کل: </b><span className="num" style={{ fontWeight: 800, fontSize: 17 }}>{money(total)}</span></div><div className="spacer" /><button className="btn btn-ghost" onClick={onTransfer}><IconSwap /> انتقال وجه</button><button className="btn btn-accent" onClick={onNew}><IconPlus /> حساب جدید</button></div>
+    <div className="toolbar"><div><b style={{ fontSize: 15 }}>موجودی کل: </b><span className="num" style={{ fontWeight: 600, fontSize: 17 }}>{money(total)}</span></div><div className="spacer" /><button className="btn btn-ghost" onClick={onTransfer}><IconSwap /> انتقال وجه</button><button className="btn btn-accent" onClick={onNew}><IconPlus /> حساب جدید</button></div>
     <div className="cards-grid" style={{ marginBottom: 16 }}>
       <button className="card acct-card" style={{ textAlign: 'right', borderColor: sel === 'all' ? 'var(--accent2)' : undefined }} onClick={() => setSel('all')}>
-        <span className="acct-ico" style={{ background: 'var(--ink)', color: '#fff' }}><IconWallet /></span><h4 style={{ margin: '0 0 3px' }}>همه حساب‌ها</h4><div className="num" style={{ fontWeight: 800, fontSize: 19 }}>{moneyShort(total)}</div><small style={{ color: 'var(--muted)' }}>{faNum(ledger.length)} تراکنش</small>
+        <span className="acct-ico" style={{ background: 'var(--ink)', color: '#fff' }}><IconWallet /></span><h4 style={{ margin: '0 0 3px' }}>همه حساب‌ها</h4><div className="num" style={{ fontWeight: 600, fontSize: 19 }}>{moneyShort(total)}</div><small style={{ color: 'var(--muted)' }}>{faNum(ledger.length)} تراکنش</small>
       </button>
       {db.accounts.map((a: Account) => { const bal = accountBalance(db, a.id); const meta = TYPE_META[a.type]; return <div className={`card acct-card${a.type === 'bank' ? ' acct-bank' : ''}`} key={a.id} style={{ borderColor: sel === a.id ? 'var(--accent2)' : undefined, cursor: 'pointer' }} onClick={() => setSel(a.id)}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}><span className="acct-ico" style={{ background: meta.bg, color: meta.color }}>{iconFor(a.type)}</span>
           <span onClick={e => e.stopPropagation()} style={{ display: 'flex', gap: 4 }}><button className="icon-btn plain" onClick={() => onEdit(a)}><IconEdit width={15} height={15} /></button><button className="icon-btn plain" onClick={() => onDelete(a)}><IconTrash width={15} height={15} /></button></span></div>
         <h4 style={{ margin: '0 0 2px', fontSize: 15.5 }}>{a.name} {a.last4 && <span style={{ color: 'var(--faint)', fontWeight: 400 }}>· {a.last4}</span>}</h4>
         {a.type === 'bank' && <span className="bank-chip" aria-hidden></span>}<div className="acct-meta" style={{ color: 'var(--muted)', fontSize: 12.5 }}>{meta.label}{a.note ? ' · ' + a.note : ''}</div>
-        <div className="num acct-bal" style={{ fontWeight: 800, fontSize: 20, marginTop: 10, color: bal < 0 ? 'var(--red)' : 'var(--ink)' }}>{money(bal)}</div>
+        <div className="num acct-bal" style={{ fontWeight: 600, fontSize: 20, marginTop: 10, color: bal < 0 ? 'var(--red)' : 'var(--ink)' }}>{money(bal)}</div>
         <small className="acct-open" style={{ color: 'var(--muted)' }}>موجودی اولیه: {moneyShort(a.openingBalance)}</small>
         <div className="acct-open" style={{ color: 'var(--muted)', fontSize: 12, marginTop: 5 }}>{faNum(ledger.filter((r: any) => r.accountId === a.id).length)} تراکنش ثبت‌شده در این حساب</div>
       </div> })}
@@ -580,12 +580,12 @@ function ReportsPage({ db, clientById, series, toast }: any) {
     downloadCSV('report.csv', [['شرح', 'مبلغ (تومان)'], ['درآمد فاکتورها (تعهدی)', String(invRevenue)], ['دریافت نقدی از مشتریان', String(cashIn)], ['سایر درآمدها', String(otherInc)], ...expByCat.map(([c, v]) => [`هزینه: ${c}`, String(-v)]), ['سود خالص نقدی', String(profitCash)]]); toast('گزارش دانلود شد')
   }
   return <>
-    <div className="toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '۶ ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button><button className="btn btn-accent" onClick={exportReport}><IconDownload /> خروجی Excel</button></div>
+    <div className="toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '6 ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button><button className="btn btn-accent" onClick={exportReport}><IconDownload /> خروجی Excel</button></div>
     <div className="kpis" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
       <div className="card kpi"><div className="label">درآمد فاکتورها</div><div className="val"><CountUp value={invRevenue} format={moneyShort} /></div><div className="foot">بر مبنای صدور فاکتور</div></div>
       <div className="card kpi"><div className="label">دریافت نقدی واقعی</div><div className="val" style={{ color: 'var(--green)' }}><CountUp value={cashIn + otherInc} format={moneyShort} /></div><div className="foot">واریز به حساب‌ها + سایر درآمد</div></div>
       <div className="card kpi"><div className="label">کل هزینه‌ها</div><div className="val" style={{ color: 'var(--red)' }}><CountUp value={totalExp} format={moneyShort} /></div></div>
-      <div className="card kpi"><div className="label">سود خالص نقدی</div><div className="val" style={{ color: profitCash >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profitCash} format={moneyShort} /></div><div className="foot">{cashIn + otherInc ? faNum(Math.round((profitCash / (cashIn + otherInc)) * 100)) + '٪ از دریافتی' : ''}</div></div>
+      <div className="card kpi"><div className="label">سود خالص نقدی</div><div className="val" style={{ color: profitCash >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profitCash} format={moneyShort} /></div><div className="foot">{cashIn + otherInc ? faNum(Math.round((profitCash / (cashIn + otherInc)) * 100)) + '% از دریافتی' : ''}</div></div>
     </div>
     <div className="report-grid">
       <div className="card card-pad"><div className="card-head"><div><h3>صورت سود و زیان</h3><p>خلاصه عملکرد دوره انتخاب‌شده</p></div></div>
@@ -602,7 +602,7 @@ function ReportsPage({ db, clientById, series, toast }: any) {
         {topClients.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>فاکتوری در این دوره صادر نشده است.</p> : topClients.map(([cid, amt]: any, idx: number) => { const c = clientById[cid]; return <div className="list-row" key={cid}><b style={{ color: 'var(--faint)', width: 20 }}>{faNum(idx + 1)}</b><Avatar name={c?.company || c?.name || '?'} size={32} /><div className="grow"><div className="t">{c?.company || c?.name}</div><div className="s">{c?.name}</div></div><b className="num">{moneyShort(amt)}</b></div> })}
       </div>
     </div>
-    <div className="card card-pad"><div className="card-head"><div><h3>جریان نقدی ماهانه</h3><p>دریافت و پرداخت در ۶ ماه اخیر — برای تصمیم‌گیری درباره نقدینگی</p></div></div>
+    <div className="card card-pad"><div className="card-head"><div><h3>جریان نقدی ماهانه</h3><p>دریافت و پرداخت در 6 ماه اخیر — برای تصمیم‌گیری درباره نقدینگی</p></div></div>
       <div className="table-wrap"><table><thead><tr><th>ماه</th><th>دریافت</th><th>پرداخت</th><th>خالص ماه</th><th>تجمعی</th></tr></thead><tbody>
         {(() => { let cum = 0; return series.map((s: any) => { cum += s.profit; return <tr key={s.key}><td className="row-main">{s.label}</td><td className="num money-in">{money(s.income)}</td><td className="num" style={{ color: 'var(--red)' }}>{money(s.expense)}</td><td className="num" style={{ fontWeight: 750, color: s.profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{s.profit >= 0 ? '+ ' : '− '}{moneyShort(Math.abs(s.profit))}</td><td className="num">{moneyShort(cum)}</td></tr> }) })()}
       </tbody></table></div>
@@ -636,9 +636,9 @@ function SettingsPage({ db, setDb, toast, askConfirm }: any) {
       <div className="card card-pad"><div className="card-head"><div><h3>مالیات و فاکتور</h3><p>نرخ پیش‌فرض روی فاکتورهای جدید اعمال می‌شود</p></div></div>
         <div className="form-grid">
           <Field label="عنوان مالیات"><input className="input" value={s.taxTitle} onChange={e => set('taxTitle', e.target.value)} /></Field>
-          <Field label="نرخ مالیات (٪)"><input className="input" type="number" min={0} max={50} value={s.defaultTax} onChange={e => set('defaultTax', Number(e.target.value) || 0)} /></Field>
+          <Field label="نرخ مالیات (%)"><input className="input" type="number" min={0} max={50} value={s.defaultTax} onChange={e => set('defaultTax', Number(e.target.value) || 0)} /></Field>
         </div>
-        <div className="calc-box" style={{ marginTop: 14 }}><div className="r"><span>مثال روی ۱۰ میلیون تومان</span><b>{moneyShort(10_000_000 * (s.defaultTax || 0) / 100)}</b></div><div className="r"><span>جمع با مالیات</span><b>{moneyShort(10_000_000 + 10_000_000 * (s.defaultTax || 0) / 100)}</b></div></div>
+        <div className="calc-box" style={{ marginTop: 14 }}><div className="r"><span>مثال روی 10 میلیون تومان</span><b>{moneyShort(10_000_000 * (s.defaultTax || 0) / 100)}</b></div><div className="r"><span>جمع با مالیات</span><b>{moneyShort(10_000_000 + 10_000_000 * (s.defaultTax || 0) / 100)}</b></div></div>
         <div className="modal-actions"><button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> ذخیره مالیات</button></div>
       </div>
       <div className="card card-pad"><div className="card-head"><div><h3>پشتیبان‌گیری داده‌ها</h3><p>همه اطلاعات فعلاً فقط روی همین مرورگر ذخیره می‌شود</p></div></div>
@@ -659,7 +659,7 @@ const IconUpload = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 
 /* ================= Forms & Modals ================= */
 function NumInput({ value, onChange, placeholder }: { value: number; onChange: (n: number) => void; placeholder?: string }) {
-  return <><input className="input" inputMode="numeric" placeholder={placeholder || '۰'} value={value ? String(value) : ''} onChange={e => onChange(Number(e.target.value.replace(/[^\d]/g, '')) || 0)} />
+  return <><input className="input" inputMode="numeric" placeholder={placeholder || '0'} value={value ? String(value) : ''} onChange={e => onChange(Number(e.target.value.replace(/[^\d]/g, '')) || 0)} />
     {value > 0 && <small style={{ color: 'var(--faint)', fontSize: 11.5 }}>{moneyShort(value)}</small>}</>
 }
 function moneyField(v: number, on: (n: number) => void, ph = 'مبلغ به تومان') { return <NumInput value={v} onChange={on} placeholder={ph} /> }
@@ -695,14 +695,14 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
       <Field label="تاریخ صدور" hint={`شمسی: ${formatJalali(issueDate)}`}><input className="input" type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} /></Field>
       <Field label="مهلت پرداخت (سررسید)" hint={`شمسی: ${formatJalali(dueDate)} · ${relDayLabel(dueDate)}`}><input className="input" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></Field>
       <Field label="وضعیت فاکتور"><select className="input" value={status} onChange={e => setStatus(e.target.value as any)}><option value="draft">پیش‌نویس (برای مشتری ارسال نشده)</option><option value="sent">ارسال‌شده</option><option value="partial">پرداخت جزئی شده</option><option value="paid">پرداخت‌شده کامل</option><option value="cancelled">ابطال‌شده</option></select></Field>
-      <Field label="مرحله‌بندی پیشنهادی"><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{[['پیش‌پرداخت', 30], ['میان‌پرداخت', 40], ['تسویه نهایی', 70]].map(([l, pct]: any) => <button type="button" key={l} className="tag" style={{ padding: '5px 10px', cursor: 'pointer', border: 0 }} onClick={() => { setTitle(`${l} — ${(db.clients.find((c: Client) => c.id === clientId)?.company || '')}`); setDueDate(offsetISO(7)) }}>{l} ({faNum(pct)}٪)</button>)}<span style={{ fontSize: 12, color: 'var(--muted)' }}>برای فاکتور مرحله‌ای پروژه‌ها</span></div></Field>
+      <Field label="مرحله‌بندی پیشنهادی"><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{[['پیش‌پرداخت', 30], ['میان‌پرداخت', 40], ['تسویه نهایی', 70]].map(([l, pct]: any) => <button type="button" key={l} className="tag" style={{ padding: '5px 10px', cursor: 'pointer', border: 0 }} onClick={() => { setTitle(`${l} — ${(db.clients.find((c: Client) => c.id === clientId)?.company || '')}`); setDueDate(offsetISO(7)) }}>{l} ({faNum(pct)}%)</button>)}<span style={{ fontSize: 12, color: 'var(--muted)' }}>برای فاکتور مرحله‌ای پروژه‌ها</span></div></Field>
     </div>
     <div style={{ marginTop: 18 }}>
       <div className="items-head"><span>شرح خدمت</span><span>تعداد / ساعت</span><span>نرخ واحد (تومان)</span><span></span></div>
       {items.map((it: any, idx: number) => <div className="item-row" key={it.id}>
         <input className="input" placeholder="مثلاً طراحی صفحه فرود" value={it.desc} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, desc: e.target.value } : x))} />
         <input className="input" type="number" min={0} step="any" value={it.qty || ''} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, qty: Number(e.target.value) || 0 } : x))} />
-        <input className="input" inputMode="numeric" placeholder="۰" value={it.rate ? String(it.rate) : ''} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, rate: Number(e.target.value.replace(/[^\d]/g, '')) || 0 } : x))} />
+        <input className="input" inputMode="numeric" placeholder="0" value={it.rate ? String(it.rate) : ''} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, rate: Number(e.target.value.replace(/[^\d]/g, '')) || 0 } : x))} />
         <button type="button" className="icon-btn plain" onClick={() => setItems(items.length > 1 ? items.filter((_: any, i: number) => i !== idx) : items)}><IconTrash width={16} height={16} /></button>
         {it.qty * it.rate > 0 && <span style={{ gridColumn: '1/-1', fontSize: 12, color: 'var(--muted)', marginTop: -4 }}>{moneyShort(it.qty * it.rate)}</span>}
       </div>)}
@@ -710,14 +710,14 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
     </div>
     <div className="grid2" style={{ marginTop: 16, alignItems: 'start' }}>
       <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-        <Field label="تخفیف (٪)"><input className="input" type="number" min={0} max={100} value={discountPct} onChange={e => setDiscountPct(Math.min(100, Number(e.target.value) || 0))} /></Field>
-        <Field label={`${db.settings.taxTitle} (٪)`}><input className="input" type="number" min={0} max={50} value={taxRate} onChange={e => setTaxRate(Number(e.target.value) || 0)} /></Field>
+        <Field label="تخفیف (%)"><input className="input" type="number" min={0} max={100} value={discountPct} onChange={e => setDiscountPct(Math.min(100, Number(e.target.value) || 0))} /></Field>
+        <Field label={`${db.settings.taxTitle} (%)`}><input className="input" type="number" min={0} max={50} value={taxRate} onChange={e => setTaxRate(Number(e.target.value) || 0)} /></Field>
         <Field label="توضیحات برای مشتری"><textarea className="input" placeholder="شرایط پرداخت، شماره شبا، نکات تحویل…" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
       </div>
       <div className="calc-box">
         <div className="r"><span>جمع ردیف‌ها</span><b className="num">{money(sub)}</b></div>
-        {disc > 0 && <div className="r"><span>تخفیف ({faNum(discountPct)}٪)</span><span className="num" style={{ color: 'var(--red)' }}>− {money(disc)}</span></div>}
-        {taxRate > 0 && <div className="r"><span>{db.settings.taxTitle} ({faNum(taxRate)}٪)</span><span className="num">+ {money(tax)}</span></div>}
+        {disc > 0 && <div className="r"><span>تخفیف ({faNum(discountPct)}%)</span><span className="num" style={{ color: 'var(--red)' }}>− {money(disc)}</span></div>}
+        {taxRate > 0 && <div className="r"><span>{db.settings.taxTitle} ({faNum(taxRate)}%)</span><span className="num">+ {money(tax)}</span></div>}
         <div className="r total"><span>قابل پرداخت</span><span className="num">{money(total)}</span></div>
         {inv && <div className="r"><span>پرداخت‌شده تا امروز</span><span className="num" style={{ color: 'var(--green)' }}>{moneyShort(invoicePaid(inv))}</span></div>}
       </div>
@@ -734,7 +734,7 @@ function InvoiceView({ db, inv, client, project, onClose, onPay, onEdit, onDelet
       <div className="doc-head">
         <div><h2>{s.businessName}</h2><p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 13 }}>{s.businessSub}</p>
           <p style={{ margin: '8px 0 0', fontSize: 13, color: 'var(--ink2)' }}>{s.address}<br />{s.phone} · {s.email}</p></div>
-        <div style={{ textAlign: 'left' }}><div style={{ fontSize: 13, color: 'var(--muted)' }}>صورتحساب فروش خدمات</div><div className="num" style={{ fontSize: 22, fontWeight: 800 }}>{inv.number}</div><Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge></div>
+        <div style={{ textAlign: 'left' }}><div style={{ fontSize: 13, color: 'var(--muted)' }}>صورتحساب فروش خدمات</div><div className="num" style={{ fontSize: 22, fontWeight: 600 }}>{inv.number}</div><Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge></div>
       </div>
       <div className="doc-meta">
         <div className="box"><small>صورتحساب برای</small><b>{client?.company || client?.name}</b><div style={{ fontSize: 13, color: 'var(--ink2)', marginTop: 3 }}>{client?.name}{client?.company ? '' : ''}<br />{client?.phone}{client?.email ? ' · ' + client.email : ''}<br />{client?.address || ''}</div></div>
@@ -745,8 +745,8 @@ function InvoiceView({ db, inv, client, project, onClose, onPay, onEdit, onDelet
       </tbody></table></div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}><div className="calc-box" style={{ width: 320, maxWidth: '100%' }}>
         <div className="r"><span>جمع خدمات</span><span className="num">{money(sub)}</span></div>
-        {disc > 0 && <div className="r"><span>تخفیف ({faNum(inv.discountPct)}٪)</span><span className="num">− {money(disc)}</span></div>}
-        {tax > 0 && <div className="r"><span>{s.taxTitle} ({faNum(inv.taxRate)}٪)</span><span className="num">+ {money(tax)}</span></div>}
+        {disc > 0 && <div className="r"><span>تخفیف ({faNum(inv.discountPct)}%)</span><span className="num">− {money(disc)}</span></div>}
+        {tax > 0 && <div className="r"><span>{s.taxTitle} ({faNum(inv.taxRate)}%)</span><span className="num">+ {money(tax)}</span></div>}
         <div className="r total"><span>مبلغ قابل پرداخت</span><span className="num">{money(total)}</span></div>
         {paid > 0 && <div className="r"><span>پرداخت‌شده</span><span className="num" style={{ color: 'var(--green)' }}>− {money(paid)}</span></div>}
         {rem > 0 && <div className="r" style={{ fontWeight: 800, color: 'var(--red)' }}><span>مانده</span><span className="num">{money(rem)}</span></div>}
@@ -824,7 +824,7 @@ function ClientFormModal({ client, onClose, onSave }: any) {
     <div className="form-grid">
       <Field label="نام و نام خانوادگی / شرکت"><input className="input" value={f.name} onChange={e => set('name', e.target.value)} placeholder="مثلاً سارا محمدی" autoFocus /></Field>
       <Field label="نام شرکت / برند (اختیاری)"><input className="input" value={f.company} onChange={e => set('company', e.target.value)} placeholder="مثلاً کافه آرامش" /></Field>
-      <Field label="موبایل"><input className="input" value={f.phone} onChange={e => set('phone', e.target.value)} placeholder="۰۹۱۲…" /></Field>
+      <Field label="موبایل"><input className="input" value={f.phone} onChange={e => set('phone', e.target.value)} placeholder="0912…" /></Field>
       <Field label="ایمیل"><input className="input" value={f.email} onChange={e => set('email', e.target.value)} /></Field>
       <Field label="آدرس"><input className="input" value={f.address} onChange={e => set('address', e.target.value)} /></Field>
       <Field label="یادداشت داخلی"><textarea className="input" value={f.notes} onChange={e => set('notes', e.target.value)} placeholder="شرایط پرداخت، ترجیحات تماس…" /></Field>
@@ -842,7 +842,7 @@ function ProjectFormModal({ db, proj, onClose, onSave }: any) {
       <Field label="وضعیت"><select className="input" value={status} onChange={e => setStatus(e.target.value as any)}><option value="active">در حال انجام</option><option value="paused">متوقف</option><option value="completed">تکمیل‌شده</option></select></Field>
       <Field label="بودجه کل پروژه (تومان)">{moneyField(budget, setBudget)}</Field>
       <Field label="مهلت تحویل" hint={`${formatJalali(deadline)} · ${relDayLabel(deadline)}`}><input className="input" type="date" value={deadline} onChange={e => setDeadline(e.target.value)} /></Field>
-      <Field label={`پیشرفت کار: ${faNum(progress)}٪`}><input type="range" min={0} max={100} value={progress} onChange={e => setProgress(Number(e.target.value))} style={{ width: '100%', accentColor: 'var(--accent2)' }} /><div className="progress"><div style={{ width: progress + '%' }} /></div></Field>
+      <Field label={`پیشرفت کار: ${faNum(progress)}%`}><input type="range" min={0} max={100} value={progress} onChange={e => setProgress(Number(e.target.value))} style={{ width: '100%', accentColor: 'var(--accent2)' }} /><div className="progress"><div style={{ width: progress + '%' }} /></div></Field>
       <Field label="شرح پروژه"><textarea className="input" value={description} onChange={e => setDescription(e.target.value)} /></Field>
     </div>
     <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!name.trim() || !clientId} onClick={() => onSave({ id: proj?.id || uid(), name: name.trim(), clientId, service, status, budget, progress, deadline, description, createdAt: proj?.createdAt || todayISO() } as Project)}><IconCheck width={16} height={16} /> ذخیره پروژه</button></div>
@@ -855,7 +855,7 @@ function AccountFormModal({ acct, onClose, onSave }: any) {
       <Field label="نام حساب"><input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="مثلاً حساب اصلی بانک ملت" autoFocus /></Field>
       <Field label="نوع حساب"><select className="input" value={type} onChange={e => setType(e.target.value as any)}><option value="bank">حساب بانکی</option><option value="card">کارت / کارتخوان</option><option value="cash">صندوق نقد</option><option value="wallet">کیف پول</option></select></Field>
       <Field label="موجودی اولیه (تومان)" hint="مانده‌ای که همین حالا در حساب دارید">{moneyField(openingBalance, setOpeningBalance)}</Field>
-      <Field label="۴ رقم آخر (اختیاری)"><input className="input" value={last4} onChange={e => setLast4(e.target.value)} placeholder="۷۲۱۴" /></Field>
+      <Field label="4 رقم آخر (اختیاری)"><input className="input" value={last4} onChange={e => setLast4(e.target.value)} placeholder="7214" /></Field>
       <Field label="توضیح"><input className="input" value={note} onChange={e => setNote(e.target.value)} /></Field>
     </div>
     <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!name.trim()} onClick={() => onSave({ id: acct?.id || uid(), name: name.trim(), type, openingBalance, note, last4 } as Account)}><IconCheck width={16} height={16} /> ذخیره حساب</button></div>
@@ -888,7 +888,7 @@ function ClientDetail({ db, client, onClose, onEdit, onViewInvoice, onNewInvoice
     <div className="stat-mini" style={{ marginBottom: 16, textAlign: 'center' }}><div><small>کل صورتحساب</small><b className="num">{money(invoiced)}</b></div><div><small>دریافتی</small><b className="num" style={{ color: 'var(--green)' }}>{money(paid)}</b></div><div><small>مانده بدهی</small><b className="num" style={{ color: owed > 0 ? 'var(--red)' : 'var(--green)' }}>{owed > 0 ? money(owed) : 'تسویه کامل'}</b></div><div><small>پروژه‌ها</small><b>{faNum(projs.length)}</b></div></div>
     <div className="grid2" style={{ alignItems: 'start' }}>
       <div className="card card-pad" style={{ boxShadow: 'none' }}><h4 style={{ marginTop: 0 }}>فاکتورهای اخیر</h4>{invs.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>هنوز فاکتوری صادر نشده.</p> : invs.slice(0, 6).map((i: Invoice) => <div className="list-row" key={i.id} style={{ cursor: 'pointer' }} onClick={() => onViewInvoice(i.id)}><div className="grow"><div className="t num">{i.number}</div><div className="s">{i.title}</div></div><Badge tone={STATUS_META[effectiveStatus(i)].tone}>{STATUS_META[effectiveStatus(i)].label}</Badge><b className="num">{moneyShort(invoiceTotal(i))}</b></div>)}</div>
-      <div className="card card-pad" style={{ boxShadow: 'none' }}><h4 style={{ marginTop: 0 }}>پروژه‌ها</h4>{projs.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>پروژه‌ای ثبت نشده است.</p> : projs.map((p: Project) => <div key={p.id} style={{ padding: '8px 0', borderBottom: '1px solid #F0F1F0' }}><b style={{ fontSize: 13.5 }}>{p.name}</b><div className="progress" style={{ margin: '6px 0' }}><div style={{ width: p.progress + '%' }} /></div><small style={{ color: 'var(--muted)' }}>{p.service} · پیشرفت {faNum(p.progress)}٪ · بودجه {moneyShort(p.budget)}</small></div>)}</div>
+      <div className="card card-pad" style={{ boxShadow: 'none' }}><h4 style={{ marginTop: 0 }}>پروژه‌ها</h4>{projs.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>پروژه‌ای ثبت نشده است.</p> : projs.map((p: Project) => <div key={p.id} style={{ padding: '8px 0', borderBottom: '1px solid #F0F1F0' }}><b style={{ fontSize: 13.5 }}>{p.name}</b><div className="progress" style={{ margin: '6px 0' }}><div style={{ width: p.progress + '%' }} /></div><small style={{ color: 'var(--muted)' }}>{p.service} · پیشرفت {faNum(p.progress)}% · بودجه {moneyShort(p.budget)}</small></div>)}</div>
     </div>
   </Modal>
 }

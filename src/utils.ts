@@ -1,10 +1,13 @@
 // ---------- Persian numbers & money ----------
 export const faNum = (n: number | string): string => {
   const num = typeof n === 'string' ? Number(n) : n
-  if (!isFinite(num)) return '۰'
-  return Math.round(num).toLocaleString('fa-IR')
+  if (!isFinite(num)) return '0'
+  return Math.round(num).toLocaleString('en-US')
 }
-export const toFaDigits = (s: string | number) => String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]).replace(/,/g, '٬').replace(/\./g, '٫')
+export const toFaDigits = (s: string | number) => String(s)
+  .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)])
+  .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
+  .replace(/٬/g, ',').replace(/٫/g, '.')
 export const money = (n: number) => `${faNum(n)} تومان`
 /** اعداد کامل و خوانا — بدون کوتاه‌سازی: 1_200_000 -> ۱٬۲۰۰٬۰۰۰ تومان */
 export const moneyShort = (n: number): string => {
