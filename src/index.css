@@ -838,7 +838,7 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .inv-sum b{font-size:12.5px}
   .inv-sum .stat{padding:11px 12px}
 }
-.topbar-notitle .searchbox{margin-inline-start:0;flex:0 1 50%}
+.topbar-notitle .searchbox{margin-inline-start:0;margin-inline-end:auto;flex:0 1 50%}
 .inv-filterrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
 @media(max-width:640px){
   .inv-filterrow .inv-fsel{flex:1 1 calc(50% - 5px);width:auto}

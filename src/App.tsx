@@ -94,6 +94,7 @@ export default function App() {
   const [searchFocus, setSearchFocus] = useState(false)
   // modals
   const [invModal, setInvModal] = useState<{ mode: 'new' | 'edit'; inv?: Invoice } | null>(null)
+  const exportRef = useRef<(() => void) | null>(null)
   const [viewInvId, setViewInvId] = useState<string | null>(null)
   const [payInvId, setPayInvId] = useState<string | null>(null)
   const [expModal, setExpModal] = useState<{ mode: 'new' | 'edit'; exp?: Expense } | null>(null)
@@ -177,6 +178,7 @@ export default function App() {
             <IconSearch /><input placeholder="جستجو: مشتری، شماره فاکتور، پروژه…" value={query} onChange={e => setQuery(e.target.value)} onFocus={() => setSearchFocus(true)} onBlur={() => setTimeout(() => setSearchFocus(false), 180)} />
             {searchFocus && searchResults.length > 0 && <div className="search-results">{searchResults.map((r, i) => <button key={i} onClick={() => { r.go(); setQuery('') }}><Badge tone="gray">{r.kind}</Badge><span><span className="row-main" style={{ display: 'block', fontSize: 13.5 }}>{r.title}</span><small>{r.sub}</small></span></button>)}</div>}
           </div>
+          {view === 'invoices' && <button className="btn btn-ghost" onClick={() => exportRef.current?.()}><IconDownload /> خروجی Excel</button>}
           <button className="btn btn-accent" onClick={() => setInvModal({ mode: 'new' })}><IconPlus /> فاکتور جدید</button>
         </div>
 
@@ -186,7 +188,7 @@ export default function App() {
 
         {view === 'invoices' && <InvoicesPage db={db} clientById={clientById} projById={projById} onNew={() => setInvModal({ mode: 'new' })} onEdit={inv => setInvModal({ mode: 'edit', inv })} onView={setViewInvId} onPay={setPayInvId}
           onDelete={inv => askConfirm('حذف فاکتور', `فاکتور ${inv.number} حذف شود؟ سوابق پرداخت آن نیز پاک می‌شود.`, () => { setDb(d => ({ ...d, invoices: d.invoices.filter(x => x.id !== inv.id) })); toast('فاکتور حذف شد') })}
-          onStatus={(inv, st) => { setDb(d => ({ ...d, invoices: d.invoices.map(x => x.id === inv.id ? { ...x, status: st } : x) })); toast('وضعیت فاکتور به‌روز شد') }} toast={toast} />}
+          onStatus={(inv, st) => { setDb(d => ({ ...d, invoices: d.invoices.map(x => x.id === inv.id ? { ...x, status: st } : x) })); toast('وضعیت فاکتور به‌روز شد') }} toast={toast} registerExport={(fn: any) => { exportRef.current = fn }} />}
 
         {view === 'expenses' && <ExpensesPage db={db} clientById={clientById} projById={projById} ledger={ledger} acctById={acctById}
           onNewExp={() => setExpModal({ mode: 'new' })} onEditExp={e => setExpModal({ mode: 'edit', exp: e })} onNewInc={() => setIncModal({ mode: 'new' })} onEditInc={i => setIncModal({ mode: 'edit', inc: i })}
@@ -394,7 +396,7 @@ function Dashboard(props: any) {
 }
 
 /* ================= Invoices ================= */
-function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, onDelete, onStatus, toast }: any) {
+function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, onDelete, onStatus, toast, registerExport }: any) {
   const [tab, setTab] = useState<string>('all'); const [q, setQ] = useState(''); const [sort, setSort] = useState('new')
   const [period, setPeriod] = useState('all'); const [fromDate, setFromDate] = useState(''); const [toDate, setToDate] = useState('')
   const counts: Record<string, number> = { all: db.invoices.length }
@@ -447,13 +449,13 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
   const statusOpts = tabs.map(t => ({ value: t.id, label: t.id === 'all' ? 'همه وضعیت‌ها' : t.label, sub: faNum(counts[t.id] || 0) + ' فاکتور' }))
   const periodOpts = periods.map(per => ({ value: per.id, label: per.label, sub: per.id === 'custom' ? (fromDate || toDate ? faNum(periodCount('custom')) + ' فاکتور' : 'انتخاب بازه از و تا') : faNum(periodCount(per.id)) + ' فاکتور' }))
   const exportCSV = () => downloadCSV('invoices.csv', [['شماره', 'مشتری', 'عنوان', 'تاریخ صدور', 'مبلغ کل (تومان)', 'پرداخت‌شده', 'باقیمانده', 'وضعیت'], ...list.map((i: Invoice) => [i.number, clientById[i.clientId]?.company || clientById[i.clientId]?.name || '', i.title, formatJalali(i.issueDate), String(invoiceTotal(i)), String(invoicePaid(i)), String(invoiceRemaining(i)), STATUS_META[effectiveStatus(i)].label])])
+  useEffect(() => { if (registerExport) registerExport(exportCSV) })
   return <div className="inv-page">
     <div className="inv-filterrow">
       <div className="inv-fsel"><Select small value={tab} onChange={setTab} options={statusOpts} /></div>
       <div className="inv-fsel"><Select small value={period} onChange={setPeriod} options={periodOpts} /></div>
       {period === 'custom' && <span className="itb-range"><span>از</span><div className="itb-pick"><JalaliDatePicker value={fromDate} onChange={setFromDate} /></div><span>تا</span><div className="itb-pick"><JalaliDatePicker value={toDate} onChange={setToDate} /></div></span>}
       <div className="inv-sort" style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={[{ value: 'new', label: 'جدیدترین صدور' }, { value: 'amount', label: 'بیشترین مبلغ' }, { value: 'due', label: 'نزدیک‌ترین سررسید' }]} /></div>
-      <button className="btn btn-ghost" style={{ marginInlineStart: 'auto' }} onClick={exportCSV}><IconDownload /> خروجی Excel</button>
     </div>
     <div className="card inv-sum">
       <div className="stat"><small>مجموع فاکتورهای صادرشده</small><b className="num">{moneyShort(sumIssued)}</b></div>
