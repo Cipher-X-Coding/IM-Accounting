@@ -208,10 +208,15 @@ tbody tr:hover{background:#FAFBFA}
   .form-grid,.grid2,.grid3{grid-template-columns:1fr}
   .searchbox{min-width:0;flex:1}
   .topbar h2{font-size:20px}
-  .mobile-nav{display:flex;position:fixed;bottom:0;right:0;left:0;background:var(--dark);z-index:60;padding:8px 6px calc(8px + env(safe-area-inset-bottom));justify-content:space-around}
-  .mobile-nav button{background:none;border:0;color:#9FB3A8;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;padding:4px 8px;border-radius:10px}
-  .mobile-nav button.active{color:#fff}
-  .mobile-nav svg{width:21px;height:21px}
+  .mobile-nav{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;padding:10px 8px;background:rgba(13,20,17,.72);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border:1px solid rgba(255,255,255,.13);border-radius:24px;box-shadow:0 20px 44px -14px rgba(11,20,16,.5),inset 0 1px 0 rgba(255,255,255,.09);transition:left .35s cubic-bezier(.22,1,.36,1),right .35s cubic-bezier(.22,1,.36,1),padding .35s cubic-bezier(.22,1,.36,1),border-radius .35s ease,background .35s ease}
+  .mobile-nav button{flex:1;background:none;border:0;color:#A7BCAF;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;padding:6px 2px;border-radius:16px;cursor:pointer;transition:color .25s ease,background .25s ease,padding .35s ease}
+  .mobile-nav button svg{width:22px;height:22px;transition:transform .35s cubic-bezier(.22,1,.36,1)}
+  .mobile-nav button span{max-height:16px;opacity:1;overflow:hidden;white-space:nowrap;transition:max-height .3s ease,opacity .25s ease}
+  .mobile-nav button.active{color:#fff;background:linear-gradient(180deg,rgba(46,230,168,.22),rgba(46,230,168,.10))}
+  .mobile-nav.compact{left:54px;right:54px;padding:7px 10px;border-radius:20px;background:rgba(13,20,17,.6)}
+  .mobile-nav.compact button{padding:5px 2px;gap:0}
+  .mobile-nav.compact button span{max-height:0;opacity:0}
+  .mobile-nav.compact button svg{transform:scale(.92)}
   .items-head,.item-row{grid-template-columns:1fr 64px 110px 30px}
   .doc{padding:22px 18px}
   .doc-meta{grid-template-columns:1fr}
