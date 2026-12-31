@@ -844,3 +844,13 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .inv-sum .stat{padding:11px 12px}
 }
 .topbar-notitle .searchbox{margin-inline-start:0;flex:1 1 280px}
+.inv-toprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.inv-toprow .searchbox{flex:1 1 50%;min-width:0;margin-inline-start:0}
+.inv-toprow .spacer{flex:1}
+.inv-filterrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+@media(max-width:640px){
+  .inv-toprow .searchbox{flex:1 1 100%}
+  .inv-toprow .btn{flex:1 1 calc(50% - 5px);justify-content:center}
+  .inv-filterrow .inv-fsel{flex:1 1 calc(50% - 5px);width:auto}
+  .inv-filterrow .inv-sort{flex:1 1 calc(50% - 5px);width:auto!important}
+}

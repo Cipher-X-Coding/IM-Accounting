@@ -448,15 +448,17 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
   const periodOpts = periods.map(per => ({ value: per.id, label: per.label, sub: per.id === 'custom' ? (fromDate || toDate ? faNum(periodCount('custom')) + ' فاکتور' : 'انتخاب بازه از و تا') : faNum(periodCount(per.id)) + ' فاکتور' }))
   const exportCSV = () => downloadCSV('invoices.csv', [['شماره', 'مشتری', 'عنوان', 'تاریخ صدور', 'مبلغ کل (تومان)', 'پرداخت‌شده', 'باقیمانده', 'وضعیت'], ...list.map((i: Invoice) => [i.number, clientById[i.clientId]?.company || clientById[i.clientId]?.name || '', i.title, formatJalali(i.issueDate), String(invoiceTotal(i)), String(invoicePaid(i)), String(invoiceRemaining(i)), STATUS_META[effectiveStatus(i)].label])])
   return <div className="inv-page">
-    <div className="toolbar">
+    <div className="inv-toprow">
+      <div className="searchbox"><IconSearch /><input placeholder="جستجو در فاکتورها…" value={q} onChange={e => setQ(e.target.value)} /></div>
+      <div className="spacer" />
+      <button className="btn btn-ghost" onClick={exportCSV}><IconDownload /> خروجی Excel</button>
+      <button className="btn btn-accent" onClick={onNew}><IconPlus /> فاکتور جدید</button>
+    </div>
+    <div className="inv-filterrow">
       <div className="inv-fsel"><Select small value={tab} onChange={setTab} options={statusOpts} /></div>
       <div className="inv-fsel"><Select small value={period} onChange={setPeriod} options={periodOpts} /></div>
       {period === 'custom' && <span className="itb-range"><span>از</span><div className="itb-pick"><JalaliDatePicker value={fromDate} onChange={setFromDate} /></div><span>تا</span><div className="itb-pick"><JalaliDatePicker value={toDate} onChange={setToDate} /></div></span>}
-      <div className="searchbox"><IconSearch /><input placeholder="جستجو در فاکتورها…" value={q} onChange={e => setQ(e.target.value)} /></div>
-      <div className="spacer" />
       <div className="inv-sort" style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={[{ value: 'new', label: 'جدیدترین صدور' }, { value: 'amount', label: 'بیشترین مبلغ' }, { value: 'due', label: 'نزدیک‌ترین سررسید' }]} /></div>
-      <button className="btn btn-ghost" onClick={exportCSV}><IconDownload /> خروجی Excel</button>
-      <button className="btn btn-accent" onClick={onNew}><IconPlus /> فاکتور جدید</button>
     </div>
     <div className="card inv-sum">
       <div className="stat"><small>مجموع فاکتورهای صادرشده</small><b className="num">{moneyShort(sumIssued)}</b></div>
