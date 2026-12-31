@@ -3,7 +3,7 @@ import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome } from
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
-import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, downloadCSV, relDayLabel, gregorianToJalali, parseISODate, JALALI_MONTHS } from './utils'
+import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, downloadCSV, relDayLabel, daysBetween, gregorianToJalali, parseISODate, JALALI_MONTHS } from './utils'
 import { Select, JalaliDatePicker, Tick, NumField } from './controls'
 import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
@@ -395,42 +395,88 @@ function Dashboard(props: any) {
 
 /* ================= Invoices ================= */
 function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, onDelete, onStatus, toast }: any) {
-  const [tab, setTab] = useState<string>('all'); const [q, setQ] = useState('')
-  const list = db.invoices.filter((inv: Invoice) => {
+  const [tab, setTab] = useState<string>('all'); const [q, setQ] = useState(''); const [sort, setSort] = useState('new')
+  const counts: Record<string, number> = { all: db.invoices.length }
+  db.invoices.forEach((inv: Invoice) => { const s = effectiveStatus(inv); counts[s] = (counts[s] || 0) + 1 })
+  const issued = db.invoices.filter((i: Invoice) => !['draft', 'cancelled'].includes(effectiveStatus(i)))
+  const sumIssued = issued.reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0)
+  const sumPaidAll = issued.reduce((s: number, i: Invoice) => s + invoicePaid(i), 0)
+  const sumRem = issued.reduce((s: number, i: Invoice) => s + invoiceRemaining(i), 0)
+  const ovCount = counts['overdue'] || 0
+  const sumOv = db.invoices.filter((i: Invoice) => effectiveStatus(i) === 'overdue').reduce((s: number, i: Invoice) => s + invoiceRemaining(i), 0)
+  const filtered = db.invoices.filter((inv: Invoice) => {
     const st = effectiveStatus(inv)
     if (tab !== 'all' && st !== tab) return false
     if (q && !(inv.number + inv.title + (clientById[inv.clientId]?.name || '') + (clientById[inv.clientId]?.company || '')).includes(q)) return false
     return true
-  }).sort((a: Invoice, b: Invoice) => b.issueDate.localeCompare(a.issueDate))
+  })
+  const list = filtered.slice().sort((a: Invoice, b: Invoice) => {
+    if (sort === 'amount') return invoiceTotal(b) - invoiceTotal(a)
+    if (sort === 'due') return a.dueDate.localeCompare(b.dueDate) || b.issueDate.localeCompare(a.issueDate)
+    return b.issueDate.localeCompare(a.issueDate)
+  })
+  const footIssued = list.filter((i: Invoice) => !['draft', 'cancelled'].includes(effectiveStatus(i)))
+  const footTotal = footIssued.reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0)
+  const footPaid = footIssued.reduce((s: number, i: Invoice) => s + invoicePaid(i), 0)
+  const footRem = footIssued.reduce((s: number, i: Invoice) => s + invoiceRemaining(i), 0)
   const tabs = [{ id: 'all', label: 'همه' }, { id: 'draft', label: 'پیش‌نویس' }, { id: 'sent', label: 'ارسال‌شده' }, { id: 'partial', label: 'پرداخت جزئی' }, { id: 'paid', label: 'پرداخت‌شده' }, { id: 'overdue', label: 'سررسید گذشته' }]
   const exportCSV = () => downloadCSV('invoices.csv', [['شماره', 'مشتری', 'عنوان', 'تاریخ صدور', 'مبلغ کل (تومان)', 'پرداخت‌شده', 'باقیمانده', 'وضعیت'], ...list.map((i: Invoice) => [i.number, clientById[i.clientId]?.company || clientById[i.clientId]?.name || '', i.title, formatJalali(i.issueDate), String(invoiceTotal(i)), String(invoicePaid(i)), String(invoiceRemaining(i)), STATUS_META[effectiveStatus(i)].label])])
-  return <>
+  return <div className="inv-page">
+    <div className="card inv-sum">
+      <div className="stat"><small>مجموع فاکتورهای صادرشده</small><b className="num">{moneyShort(sumIssued)}</b></div>
+      <div className="stat"><small>وصول‌شده{sumIssued > 0 ? ` · ${faNum(Math.round(sumPaidAll / sumIssued * 100))}٪` : ''}</small><b className="num">{moneyShort(sumPaidAll)}</b></div>
+      <div className="stat"><small>مانده قابل دریافت</small><b className="num">{moneyShort(sumRem)}</b></div>
+      <div className={`stat ${ovCount ? 'danger' : ''}`}><small>سررسید گذشته · {ovCount ? `${faNum(ovCount)} فاکتور` : 'ندارد'}</small><b className="num">{ovCount ? moneyShort(sumOv) : '—'}</b></div>
+    </div>
     <div className="toolbar">
-      <div className="tabs">{tabs.map(t => <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>{t.label}</button>)}</div>
+      <div className="tabs">{tabs.map(t => <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>{t.label}<span className={`tab-count${t.id === 'overdue' && (counts[t.id] || 0) > 0 ? ' count-red' : ''}`}>{faNum(counts[t.id] || 0)}</span></button>)}</div>
       <div className="searchbox"><IconSearch /><input placeholder="جستجو در فاکتورها…" value={q} onChange={e => setQ(e.target.value)} /></div>
       <div className="spacer" />
+      <div style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={[{ value: 'new', label: 'جدیدترین صدور' }, { value: 'amount', label: 'بیشترین مبلغ' }, { value: 'due', label: 'نزدیک‌ترین سررسید' }]} /></div>
       <button className="btn btn-ghost" onClick={exportCSV}><IconDownload /> خروجی Excel</button>
       <button className="btn btn-accent" onClick={onNew}><IconPlus /> فاکتور جدید</button>
     </div>
     <div className="card">
-      {list.length === 0 ? <Empty title="فاکتوری پیدا نشد" desc="با فیلتر دیگری امتحان کنید یا اولین فاکتور را صادر کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> صدور فاکتور</button>} /> :
+      {list.length === 0 ? <Empty title="فاکتوری پیدا نشد" desc="با فیلتر دیگری امتحان کنید یا اولین فاکتور را صادر کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> صدور فاکتور</button>} /> : <>
         <div className="table-wrap"><table><thead><tr><th>فاکتور</th><th>مشتری / پروژه</th><th>سررسید</th><th>مبلغ کل</th><th>باقیمانده</th><th>وضعیت</th><th></th></tr></thead>
-          <tbody>{list.map((inv: Invoice) => { const st = effectiveStatus(inv); const c = clientById[inv.clientId]; const rem = invoiceRemaining(inv); return <tr key={inv.id}>
-            <td><span className="row-main num">{inv.number}</span><span className="row-sub">{inv.title} · {formatJalali(inv.issueDate, false)}</span></td>
-            <td><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Avatar name={c?.company || c?.name || '?'} size={30} /><div><span className="row-main">{c?.company || c?.name || '—'}</span>{inv.projectId && projById[inv.projectId] && <span className="row-sub">{projById[inv.projectId].name}</span>}</div></div></td>
-            <td className="num">{formatJalali(inv.dueDate, false)}<span className="row-sub" style={{ color: st === 'overdue' ? 'var(--red)' : undefined }}>{relDayLabel(inv.dueDate)}</span></td>
-            <td className="num">{money(invoiceTotal(inv))}<span className="row-sub">پرداخت‌شده: {moneyShort(invoicePaid(inv))}</span></td>
-            <td className="num" style={{ fontWeight: rem > 0 ? 750 : 400, color: rem > 0 && st !== 'draft' ? 'var(--red)' : 'var(--muted)' }}>{rem > 0 ? moneyShort(rem) : 'تسویه'}</td>
-            <td><Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge></td>
-            <td><div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end' }}>
-              {rem > 0 && st !== 'draft' && st !== 'cancelled' && <button className="btn btn-accent btn-sm" onClick={() => onPay(inv.id)}>ثبت پرداخت</button>}
-              {st === 'draft' && <button className="btn btn-ghost btn-sm" onClick={() => { onStatus(inv, 'sent'); toast('فاکتور ارسال شد') }}>ارسال</button>}
-              <button className="icon-btn plain" title="مشاهده" onClick={() => onView(inv.id)}><IconEye width={18} height={18} /></button>
-              <button className="icon-btn plain" title="ویرایش" onClick={() => onEdit(inv)}><IconEdit width={16} height={16} /></button>
-              <button className="icon-btn plain" title="حذف" onClick={() => onDelete(inv)}><IconTrash width={16} height={16} /></button>
-            </div></td></tr> })}</tbody></table></div>}
+          <tbody>{list.map((inv: Invoice) => {
+            const st = effectiveStatus(inv); const c = clientById[inv.clientId]
+            const total = invoiceTotal(inv), paid = invoicePaid(inv), rem = invoiceRemaining(inv)
+            const pct = total > 0 ? Math.round(paid / total * 100) : 0
+            const dueDiff = daysBetween(todayISO(), inv.dueDate)
+            const dueSoon = !['draft', 'cancelled', 'paid'].includes(st) && dueDiff >= 0 && dueDiff <= 3
+            const cls = [st === 'overdue' ? 'row-overdue' : '', st === 'cancelled' ? 'row-cancelled' : ''].filter(Boolean).join(' ')
+            return <tr key={inv.id} className={cls || undefined} onClick={e => { if ((e.target as HTMLElement).closest('button')) return; onView(inv.id) }}>
+              <td><span className="row-main num">{inv.number}</span><span className="row-sub">{inv.title} · {formatJalali(inv.issueDate, false)}</span></td>
+              <td><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Avatar name={c?.company || c?.name || '?'} size={30} /><div><span className="row-main">{c?.company || c?.name || '—'}</span>{inv.projectId && projById[inv.projectId] && <span className="row-sub">{projById[inv.projectId].name}</span>}</div></div></td>
+              <td className="num"><span className={st === 'overdue' ? 'due-overdue' : dueSoon ? 'due-soon' : undefined}>{formatJalali(inv.dueDate, false)}</span><span className="row-sub" style={{ color: st === 'overdue' ? 'var(--red)' : dueSoon ? '#B54708' : undefined }}>{relDayLabel(inv.dueDate)}</span></td>
+              <td><span className="row-main inv-amt num">{money(total)}</span>
+                {!['draft', 'cancelled'].includes(st) && <>
+                  <div className="inv-paybar"><div style={{ width: pct + '%', background: pct >= 100 ? 'linear-gradient(90deg,#0E7C66,#2EE6A8)' : '#F79009' }} /></div>
+                  {paid > 0 && pct < 100 && <span className="row-sub">{faNum(pct)}٪ پرداخت شده · {moneyShort(paid)}</span>}
+                </>}</td>
+              <td className="num">{st === 'paid' ? <span className="settled">تسویه</span> : rem > 0 && st !== 'draft' && st !== 'cancelled' ? <b style={{ color: 'var(--red)' }}>{moneyShort(rem)}</b> : <span style={{ color: 'var(--muted)' }}>—</span>}</td>
+              <td><Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge></td>
+              <td><div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end', alignItems: 'center' }}>
+                {rem > 0 && st !== 'draft' && st !== 'cancelled' && <button className="btn btn-accent btn-sm" onClick={() => onPay(inv.id)}>ثبت پرداخت</button>}
+                {st === 'draft' && <button className="btn btn-ghost btn-sm" onClick={() => { onStatus(inv, 'sent'); toast('فاکتور ارسال شد') }}>ارسال</button>}
+                <span className="row-actions" style={{ display: 'flex', gap: 5 }}>
+                  <button className="icon-btn plain" title="مشاهده" onClick={() => onView(inv.id)}><IconEye width={18} height={18} /></button>
+                  <button className="icon-btn plain" title="ویرایش" onClick={() => onEdit(inv)}><IconEdit width={16} height={16} /></button>
+                  <button className="icon-btn plain" title="حذف" onClick={() => onDelete(inv)}><IconTrash width={16} height={16} /></button>
+                </span>
+              </div></td></tr>
+          })}</tbody></table></div>
+        <div className="tbl-foot">
+          <span>نمایش <b className="num">{faNum(list.length)}</b> فاکتور</span>
+          <span className="spacer" />
+          <span>جمع صادرشده: <b className="num">{moneyShort(footTotal)}</b></span>
+          <span>وصول‌شده: <b className="num" style={{ color: 'var(--green)' }}>{moneyShort(footPaid)}</b></span>
+          <span>مانده: <b className="num" style={{ color: footRem > 0 ? 'var(--red)' : 'var(--ink)' }}>{moneyShort(footRem)}</b></span>
+        </div>
+      </>}
     </div>
-  </>
+  </div>
 }
 
 /* ================= Expenses / Incomes / Ledger ================= */
