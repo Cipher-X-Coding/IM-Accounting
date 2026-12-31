@@ -114,6 +114,14 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   useEffect(() => { window.scrollTo(0, 0); expandNav(1500) }, [view])
+  const [fabMenu, setFabMenu] = useState(false)
+  const fabActions = [
+    { label: 'فاکتور جدید', icon: <IconInvoice width={17} height={17} />, bg: '#E7F5EE', fg: '#0E7C66', fn: () => setInvModal({ mode: 'new' }) },
+    { label: 'هزینه جدید', icon: <IconExpense width={17} height={17} />, bg: '#FDECEA', fg: '#D92D20', fn: () => setExpModal({ mode: 'new' }) },
+    { label: 'درآمد جدید', icon: <IconCash width={17} height={17} />, bg: '#ECFDF3', fg: '#067647', fn: () => setIncModal({ mode: 'new' }) },
+    { label: 'مشتری جدید', icon: <IconUsers width={17} height={17} />, bg: '#F4F3FF', fg: '#6941C6', fn: () => setClientModal({ mode: 'new' }) },
+    { label: 'انتقال وجه', icon: <IconSwap width={17} height={17} />, bg: '#EFF8FF', fg: '#175CD3', fn: () => setTransferOpen(true) },
+  ]
   const [payInvId, setPayInvId] = useState<string | null>(null)
   const [expModal, setExpModal] = useState<{ mode: 'new' | 'edit'; exp?: Expense } | null>(null)
   const [incModal, setIncModal] = useState<{ mode: 'new' | 'edit'; inc?: OtherIncome } | null>(null)
@@ -153,8 +161,8 @@ export default function App() {
   function formatJalaliKey(iso: string) { const { jy, jm } = gregorianToJalali(parseISODate(iso)); return `${jy}-${jm}` }
 
   // global search results
-  const searchResults = useMemo(() => {
-    const q = query.trim(); if (q.length < 2) return []
+  const runSearch = (raw: string) => {
+    const q = raw.trim(); if (q.length < 2) return [] as { kind: string; title: string; sub: string; go: () => void }[]
     const out: { kind: string; title: string; sub: string; go: () => void }[] = []
     db.clients.filter(c => (c.name + c.company + c.phone).includes(q)).slice(0, 3).forEach(c => out.push({ kind: 'مشتری', title: c.company || c.name, sub: c.name, go: () => { setClientDetailId(c.id); setView('clients') } }))
     db.invoices.filter(i => (i.number + i.title).includes(q)).slice(0, 3).forEach(i => out.push({ kind: 'فاکتور', title: i.number, sub: i.title, go: () => setViewInvId(i.id) }))
@@ -162,7 +170,13 @@ export default function App() {
     db.expenses.filter(e => e.title.includes(q)).slice(0, 3).forEach(e => out.push({ kind: 'هزینه', title: e.title, sub: e.category + ' · ' + moneyShort(e.amount), go: () => setExpModal({ mode: 'edit', exp: e }) }))
     db.incomes.filter(i => i.title.includes(q)).slice(0, 3).forEach(i => out.push({ kind: 'درآمد', title: i.title, sub: i.category + ' · ' + moneyShort(i.amount), go: () => setIncModal({ mode: 'edit', inc: i }) }))
     return out
-  }, [query, db, clientById])
+  }
+  const searchResults = useMemo(() => runSearch(query), [query, db, clientById]) // eslint-disable-line
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [overlayQ, setOverlayQ] = useState('')
+  const [overlayIdx, setOverlayIdx] = useState(0)
+  const overlayResults = useMemo(() => runSearch(overlayQ), [overlayQ, db, clientById]) // eslint-disable-line
+  const pickSearch = (r: any) => { r.go(); setSearchOpen(false); setOverlayQ('') }
 
   const navItems: { id: View; label: string; icon: any; badge?: number }[] = [
     { id: 'dashboard', label: 'داشبورد', icon: <IconGrid /> },
@@ -185,6 +199,27 @@ export default function App() {
           <div className="nav-label">تحلیل و سیستم</div>
           {navItems.slice(6).map(n => <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => setView(n.id)}>{n.icon}{n.label}{n.badge ? <span className="count">{faNum(n.badge)}</span> : null}</button>)}
         </nav>
+      <button type="button" className={`fab fab-search-btn${navCompact ? ' compact' : ''}`} aria-label="جستجوی سراسری" onClick={() => setSearchOpen(true)}><IconSearch width={22} height={22} /></button>
+      <div className={`fab-create-wrap${navCompact ? ' compact' : ''}`}>
+        {fabMenu && <>
+          <div className="fab-backdrop" onClick={() => setFabMenu(false)} />
+          <div className="fab-menu">
+            {fabActions.map((a, i) => <button type="button" key={a.label} style={{ animationDelay: (i * 40) + 'ms' }} onClick={() => { a.fn(); setFabMenu(false) }}><span className="fab-mi" style={{ background: a.bg, color: a.fg }}>{a.icon}</span>{a.label}</button>)}
+          </div>
+        </>}
+        <button type="button" className={`fab fab-create-btn${fabMenu ? ' open' : ''}`} aria-label="ثبت سریع" onClick={() => setFabMenu(!fabMenu)}><IconPlus width={24} height={24} /></button>
+      </div>
+      {searchOpen && <div className="gsearch-overlay" onMouseDown={e => { if (e.target === e.currentTarget) setSearchOpen(false) }}>
+        <div className="gsearch-panel">
+          <div className="gsearch-input"><IconSearch width={20} height={20} /><input autoFocus value={overlayQ} onChange={e => { setOverlayQ(e.target.value); setOverlayIdx(0) }} placeholder="جستجو در کل سیستم: مشتری، فاکتور، پروژه، هزینه، درآمد…" onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); setOverlayIdx(i => Math.min(i + 1, overlayResults.length - 1)) } else if (e.key === 'ArrowUp') { e.preventDefault(); setOverlayIdx(i => Math.max(i - 1, 0)) } else if (e.key === 'Enter' && overlayResults[overlayIdx]) { pickSearch(overlayResults[overlayIdx]) } else if (e.key === 'Escape') setSearchOpen(false) }} />{overlayQ && <button type="button" onClick={() => setOverlayQ('')}><IconX width={15} height={15} /></button>}</div>
+          <div className="gsearch-results">
+            {overlayQ.trim().length < 2 ? <div className="gsearch-hint">حداقل دو حرف بنویسید تا نتایج نمایش داده شود</div>
+              : overlayResults.length === 0 ? <div className="gsearch-hint">نتیجه‌ای پیدا نشد</div>
+              : overlayResults.map((r, i) => <button type="button" key={i} className={i === overlayIdx ? 'active' : ''} onMouseEnter={() => setOverlayIdx(i)} onClick={() => pickSearch(r)}><Badge tone="gray">{r.kind}</Badge><span className="gs-main"><span className="row-main">{r.title}</span><small>{r.sub}</small></span></button>)}
+          </div>
+          <div className="gsearch-foot"><span>↑ ↓ جابه‌جایی</span><span>Enter انتخاب</span><span>Esc بستن</span></div>
+        </div>
+      </div>}
         <div className="side-foot">
           <div className="cash-pill"><small>موجودی کل حساب‌ها</small><strong>{moneyShort(totalCash)}</strong>{curIncome - curExpense !== 0 && <div className="trend">{curIncome - curExpense >= 0 ? '▲' : '▼'} سود این ماه: {moneyShort(Math.abs(curIncome - curExpense))}</div>}<Sparkline values={series.map((s: any) => s.profit)} /></div>
           <div style={{ fontSize: 11.5, color: '#7E8F85', padding: '0 6px' }}>داده نمونه · ذخیره خودکار روی همین مرورگر</div>
