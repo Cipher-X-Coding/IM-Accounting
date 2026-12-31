@@ -846,3 +846,18 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 }
 
 @media(max-width:760px){.topbar-notitle .searchbox{flex:1 1 100%;min-width:0}}
+
+/* ===== هم‌ترازی ستون‌های ردیف فاکتور در همه عرض‌ها ===== */
+.inv-row .badge{min-width:106px;justify-content:center;text-align:center}
+.ir-amt{flex-basis:168px}
+.ir-hint{white-space:normal}
+@media(max-width:640px){
+  .inv-row{grid-template-columns:36px minmax(0,1fr) 136px;grid-template-rows:auto auto}
+  .inv-row .ir-main{display:flex;grid-column:2;grid-row:1/3;align-self:center}
+  .inv-row .ir-amt{min-height:40px;justify-content:flex-end}
+  .inv-row .ir-amount{font-size:13.5px;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:420px){
+  .inv-row{grid-template-columns:36px minmax(0,1fr) 122px}
+  .inv-row .ir-amount{font-size:13px}
+}
