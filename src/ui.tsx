@@ -64,8 +64,8 @@ export function Modal({ open, onClose, title, subtitle, children, wide }: { open
     </div>
   )
 }
-export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>
+export function Field({ label, hint, req, children }: { label: string; hint?: string; req?: boolean; children: React.ReactNode }) {
+  return <label className="field"><span>{label}{req && <span className="req">*</span>}</span>{children}{hint && <small>{hint}</small>}</label>
 }
 export function Confirm({ open, title, desc, onCancel, onOk }: { open: boolean; title: string; desc: string; onCancel: () => void; onOk: () => void }) {
   return <Modal open={open} onClose={onCancel} title={title}>

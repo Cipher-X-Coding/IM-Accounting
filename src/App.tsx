@@ -674,52 +674,90 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
   const [notes, setNotes] = useState(inv?.notes || '')
   const [status, setStatus] = useState<Invoice['status']>(inv?.status || 'sent')
   const [items, setItems] = useState(inv?.items?.length ? inv.items : [{ id: uid(), desc: '', qty: 1, rate: 0 }])
+  const [showAdv, setShowAdv] = useState(false)
   const sub = items.reduce((s: number, i: any) => s + i.qty * i.rate, 0)
   const disc = Math.round(sub * discountPct / 100); const tax = Math.round((sub - disc) * taxRate / 100); const total = sub - disc + tax
-  const clientProjects = db.projects.filter((p: Project) => p.clientId === clientId)
+  const clientProjects = db.projects.filter((pr: Project) => pr.clientId === clientId)
   const save = () => {
     if (!clientId) return toast('ابتدا مشتری را انتخاب کنید', 'err')
     const valid = items.filter((i: any) => i.desc.trim() && i.rate > 0)
     if (!valid.length) return toast('حداقل یک ردیف خدمت با مبلغ وارد کنید', 'err')
     onSave({ id: inv?.id || uid(), number: number || nextInvoiceNumber(db), clientId, projectId: projectId || undefined, title: title || valid[0].desc, items: valid, discountPct, taxRate, status, issueDate, dueDate, notes, payments: inv?.payments || [], createdAt: inv?.createdAt || todayISO() } as Invoice)
   }
-  return <Modal open onClose={onClose} title={isNew ? 'صدور فاکتور جدید' : `ویرایش فاکتور ${inv.number}`} subtitle="ردیف‌های خدمت، تخفیف و مالیات — جمع نهایی زنده محاسبه می‌شود" wide>
-    <div className="form-grid">
-      <Field label="شماره فاکتور"><input className="input" value={number} onChange={e => setNumber(e.target.value)} /></Field>
-      <Field label="مشتری (صورتحساب به نام او صادر می‌شود)"><div style={{ display: 'flex', gap: 7 }}><select className="input" value={clientId} onChange={e => { setClientId(e.target.value); setProjectId('') }}>{db.clients.map((c: Client) => <option key={c.id} value={c.id}>{c.company ? `${c.company} — ${c.name}` : c.name}</option>)}</select>{onNewClient && <button type="button" className="icon-btn" style={{ width: 42, height: 42, flex: '0 0 auto' }} title="مشتری جدید" onClick={onNewClient}><IconPlus /></button>}</div></Field>
-      <Field label="پروژه مرتبط (اختیاری)"><select className="input" value={projectId} onChange={e => setProjectId(e.target.value)}><option value="">بدون پروژه</option>{clientProjects.map((p: Project) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-      <Field label="عنوان فاکتور"><input className="input" placeholder="مثلاً صورتحساب مرحله دوم پروژه…" value={title} onChange={e => setTitle(e.target.value)} /></Field>
-      <Field label="تاریخ صدور" hint={`شمسی: ${formatJalali(issueDate)}`}><input className="input" type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} /></Field>
-      <Field label="مهلت پرداخت (سررسید)" hint={`شمسی: ${formatJalali(dueDate)} · ${relDayLabel(dueDate)}`}><input className="input" type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} /></Field>
-      <Field label="وضعیت فاکتور"><select className="input" value={status} onChange={e => setStatus(e.target.value as any)}><option value="draft">پیش‌نویس (برای مشتری ارسال نشده)</option><option value="sent">ارسال‌شده</option><option value="partial">پرداخت جزئی شده</option><option value="paid">پرداخت‌شده کامل</option><option value="cancelled">ابطال‌شده</option></select></Field>
-      <Field label="مرحله‌بندی پیشنهادی"><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{[['پیش‌پرداخت', 30], ['میان‌پرداخت', 40], ['تسویه نهایی', 70]].map(([l, pct]: any) => <button type="button" key={l} className="tag" style={{ padding: '5px 10px', cursor: 'pointer', border: 0 }} onClick={() => { setTitle(`${l} — ${(db.clients.find((c: Client) => c.id === clientId)?.company || '')}`); setDueDate(offsetISO(7)) }}>{l} ({faNum(pct)}%)</button>)}<span style={{ fontSize: 12, color: 'var(--muted)' }}>برای فاکتور مرحله‌ای پروژه‌ها</span></div></Field>
+  const SecHead = ({ n, t, s }: any) => (
+    <div className="form-sec-head"><span className="form-sec-num">{faNum(n)}</span><h4>{t}</h4>{s && <small>{s}</small>}</div>
+  )
+  return <Modal open onClose={onClose} title={isNew ? 'صدور فاکتور جدید' : `ویرایش فاکتور ${inv.number}`} subtitle="مشتری، خدمت و مبلغ — در کمتر از یک دقیقه">
+    <div className="form-sec">
+      <SecHead n={1} t="مشتری" s="فاکتور به نام چه کسی صادر می‌شود؟" />
+      <Field label="انتخاب مشتری" req>
+        <div style={{ display: 'flex', gap: 7 }}>
+          <select className="input big-inp" value={clientId} onChange={e => { setClientId(e.target.value); setProjectId('') }}>
+            {db.clients.map((c: Client) => <option key={c.id} value={c.id}>{c.company ? `${c.company} — ${c.name}` : c.name}</option>)}
+          </select>
+          {onNewClient && <button type="button" className="icon-btn" style={{ width: 46, height: 46, flex: '0 0 auto' }} title="مشتری جدید" onClick={onNewClient}><IconPlus /></button>}
+        </div>
+      </Field>
     </div>
-    <div style={{ marginTop: 18 }}>
-      <div className="items-head"><span>شرح خدمت</span><span>تعداد / ساعت</span><span>نرخ واحد (تومان)</span><span></span></div>
+
+    <div className="form-sec">
+      <SecHead n={2} t="خدمات و مبلغ" s="جمع هر سطر خودکار حساب می‌شود" />
+      <div className="items-head"><span>شرح خدمت</span><span>تعداد / ساعت</span><span>مبلغ واحد (تومان)</span><span></span></div>
       {items.map((it: any, idx: number) => <div className="item-row" key={it.id}>
         <input className="input" placeholder="مثلاً طراحی صفحه فرود" value={it.desc} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, desc: e.target.value } : x))} />
         <input className="input" type="number" min={0} step="any" value={it.qty || ''} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, qty: Number(e.target.value) || 0 } : x))} />
         <input className="input" inputMode="numeric" placeholder="0" value={it.rate ? String(it.rate) : ''} onChange={e => setItems(items.map((x: any, i: number) => i === idx ? { ...x, rate: Number(e.target.value.replace(/[^\d]/g, '')) || 0 } : x))} />
         <button type="button" className="icon-btn plain" onClick={() => setItems(items.length > 1 ? items.filter((_: any, i: number) => i !== idx) : items)}><IconTrash width={16} height={16} /></button>
-        {it.qty * it.rate > 0 && <span style={{ gridColumn: '1/-1', fontSize: 12, color: 'var(--muted)', marginTop: -4 }}>{moneyShort(it.qty * it.rate)}</span>}
+        {it.qty * it.rate > 0 && <span style={{ gridColumn: '1/-1', fontSize: 12, color: 'var(--muted)', marginTop: -4 }}>جمع این سطر: {money(it.qty * it.rate)}</span>}
       </div>)}
-      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setItems([...items, { id: uid(), desc: '', qty: 1, rate: 0 }])}><IconPlus width={14} height={14} /> افزودن ردیف خدمت</button>
+      <button type="button" className="add-row-btn" onClick={() => setItems([...items, { id: uid(), desc: '', qty: 1, rate: 0 }])}>+ افزودن خدمت دیگر</button>
     </div>
-    <div className="grid2" style={{ marginTop: 16, alignItems: 'start' }}>
-      <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-        <Field label="تخفیف (%)"><input className="input" type="number" min={0} max={100} value={discountPct} onChange={e => setDiscountPct(Math.min(100, Number(e.target.value) || 0))} /></Field>
-        <Field label={`${db.settings.taxTitle} (%)`}><input className="input" type="number" min={0} max={50} value={taxRate} onChange={e => setTaxRate(Number(e.target.value) || 0)} /></Field>
-        <Field label="توضیحات برای مشتری"><textarea className="input" placeholder="شرایط پرداخت، شماره شبا، نکات تحویل…" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
-      </div>
-      <div className="calc-box">
-        <div className="r"><span>جمع ردیف‌ها</span><b className="num">{money(sub)}</b></div>
-        {disc > 0 && <div className="r"><span>تخفیف ({faNum(discountPct)}%)</span><span className="num" style={{ color: 'var(--red)' }}>− {money(disc)}</span></div>}
-        {taxRate > 0 && <div className="r"><span>{db.settings.taxTitle} ({faNum(taxRate)}%)</span><span className="num">+ {money(tax)}</span></div>}
-        <div className="r total"><span>قابل پرداخت</span><span className="num">{money(total)}</span></div>
-        {inv && <div className="r"><span>پرداخت‌شده تا امروز</span><span className="num" style={{ color: 'var(--green)' }}>{moneyShort(invoicePaid(inv))}</span></div>}
-      </div>
+
+    <div className="calc-box">
+      <div className="r"><span>جمع خدمات</span><b className="num">{money(sub)}</b></div>
+      <div className="r"><span>تخفیف <input className="pct-inp" type="number" min={0} max={100} value={discountPct} onChange={e => setDiscountPct(Math.min(100, Number(e.target.value) || 0))} /> %</span><span className="num" style={{ color: disc > 0 ? 'var(--red)' : 'var(--muted)' }}>{disc > 0 ? '− ' + money(disc) : 'ندارد'}</span></div>
+      <div className="r"><span>{db.settings.taxTitle} <input className="pct-inp" type="number" min={0} max={50} value={taxRate} onChange={e => setTaxRate(Number(e.target.value) || 0)} /> %</span><span className="num">{taxRate > 0 ? '+ ' + money(tax) : 'ندارد'}</span></div>
+      <div className="r total"><span>قابل پرداخت توسط مشتری</span><span className="num">{money(total)}</span></div>
+      {inv && <div className="r"><span>پرداخت‌شده تا امروز</span><span className="num" style={{ color: 'var(--green)' }}>{moneyShort(invoicePaid(inv))}</span></div>}
     </div>
-    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> {isNew ? 'صدور فاکتور' : 'ذخیره تغییرات'}</button></div>
+
+    <div className="form-sec" style={{ marginTop: 18, marginBottom: 4 }}>
+      <SecHead n={3} t="سررسید پرداخت" s="تا این تاریخ باید پرداخت شده باشد" />
+      <Field label="مهلت پرداخت" req hint={`به تاریخ شمسی: ${formatJalali(dueDate)} · ${relDayLabel(dueDate)}`}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          <input className="input" type="date" style={{ flex: 1, minWidth: 170 }} value={dueDate} onChange={e => setDueDate(e.target.value)} />
+          <div className="due-presets">
+            {[7, 14, 30].map(n => <button type="button" key={n} className={`chip-opt ${dueDate === offsetISO(n) ? 'sel' : ''}`} onClick={() => setDueDate(offsetISO(n))}>{faNum(n)} روزه</button>)}
+          </div>
+        </div>
+      </Field>
+    </div>
+
+    <button type="button" className={`adv-toggle ${showAdv ? 'open' : ''}`} onClick={() => setShowAdv(!showAdv)} style={{ marginTop: 14 }}>
+      جزئیات بیشتر — پروژه، تاریخ صدور، وضعیت و توضیحات <IconArrowDown className="chev" width={15} height={15} />
+    </button>
+    {showAdv && <div className="adv-body">
+      <div className="form-grid">
+        <Field label="پروژه مرتبط"><select className="input" value={projectId} onChange={e => setProjectId(e.target.value)}><option value="">بدون پروژه</option>{clientProjects.map((pr: Project) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}</select></Field>
+        <Field label="عنوان فاکتور" hint="خالی بماند تا از شرح اولین خدمت پر شود"><input className="input" placeholder="مثلاً صورتحساب مرحله دوم پروژه" value={title} onChange={e => setTitle(e.target.value)} /></Field>
+        <Field label="تاریخ صدور" hint={`به تاریخ شمسی: ${formatJalali(issueDate)}`}><input className="input" type="date" value={issueDate} onChange={e => setIssueDate(e.target.value)} /></Field>
+        <Field label="وضعیت فاکتور"><select className="input" value={status} onChange={e => setStatus(e.target.value as any)}>
+          <option value="draft">پیش‌نویس — هنوز برای مشتری ارسال نشده</option>
+          <option value="sent">ارسال‌شده — منتظر پرداخت مشتری</option>
+          {inv?.status === 'partial' && <option value="partial">پرداخت جزئی شده</option>}
+          <option value="paid">پرداخت‌شده کامل</option>
+          <option value="cancelled">ابطال‌شده</option>
+        </select></Field>
+        <Field label="شماره فاکتور" hint="به‌صورت خودکار ساخته شده؛ در صورت نیاز می‌توانید عوض کنید"><input className="input" value={number} onChange={e => setNumber(e.target.value)} /></Field>
+        <Field label="توضیح برای مشتری"><textarea className="input" placeholder="شرایط پرداخت، نکات تحویل…" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+      </div>
+    </div>}
+
+    <div className="modal-actions">
+      <button className="btn btn-ghost" onClick={onClose}>انصراف</button>
+      <button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> {isNew ? 'صدور فاکتور' : 'ذخیره تغییرات'}</button>
+      <span style={{ fontSize: 12, color: 'var(--muted)', marginInlineStart: 'auto' }}>فیلدهای ستاره‌دار ضروری‌اند</span>
+    </div>
   </Modal>
 }
 
@@ -785,21 +823,45 @@ function ExpenseFormModal({ db, exp, onClose, onSave }: any) {
   const [amount, setAmount] = useState(exp?.amount || 0); const [date, setDate] = useState(exp?.date || todayISO())
   const [accountId, setAccountId] = useState(exp?.accountId || db.accounts[0]?.id || ''); const [method, setMethod] = useState(exp?.method || 'انتقال بانکی')
   const [projectId, setProjectId] = useState(exp?.projectId || ''); const [recurring, setRecurring] = useState(!!exp?.recurring); const [notes, setNotes] = useState(exp?.notes || '')
-  return <Modal open onClose={onClose} title={exp ? 'ویرایش هزینه' : 'ثبت هزینه جدید'} subtitle="هزینه از حساب انتخاب‌شده کم و در گزارش سود لحاظ می‌شود">
-    <div className="form-grid">
-      <Field label="عنوان هزینه"><input className="input" placeholder="مثلاً اجاره دفتر، خرید هاست…" value={title} onChange={e => setTitle(e.target.value)} autoFocus /></Field>
-      <Field label="دسته‌بندی"><select className="input" value={category} onChange={e => setCategory(e.target.value)}>{EXPENSE_CATEGORIES.map(c => <option key={c}>{c}</option>)}</select></Field>
-      <Field label="مبلغ (تومان)">{moneyField(amount, setAmount)}</Field>
-      <Field label="تاریخ پرداخت" hint={`شمسی: ${formatJalali(date)}`}><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <Field label="پرداخت از حساب"><select className="input" value={accountId} onChange={e => setAccountId(e.target.value)}>{db.accounts.map((a: Account) => <option key={a.id} value={a.id}>{a.name} — موجودی {moneyShort(accountBalance(db, a.id))}</option>)}</select></Field>
-      <Field label="روش پرداخت"><select className="input" value={method} onChange={e => setMethod(e.target.value)}><option>انتقال بانکی</option><option>کارتخوان</option><option>نقد</option><option>چک</option></select></Field>
-      <Field label="پروژه مرتبط (اختیاری)"><select className="input" value={projectId} onChange={e => setProjectId(e.target.value)}><option value="">هزینه عمومی دفتر</option>{db.projects.map((p: Project) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-      <Field label="تکرارشونده؟"><label className="switch"><input type="checkbox" checked={recurring} onChange={e => setRecurring(e.target.checked)} /><span className="track" /> هزینه ماهانه ثابت (حقوق، اجاره…)</label></Field>
-      <Field label="توضیحات"><textarea className="input" value={notes} onChange={e => setNotes(e.target.value)} placeholder="اختیاری" /></Field>
+  const [showAdv, setShowAdv] = useState(false)
+  const SecHead = ({ n, t, s }: any) => (
+    <div className="form-sec-head"><span className="form-sec-num">{faNum(n)}</span><h4>{t}</h4>{s && <small>{s}</small>}</div>
+  )
+  return <Modal open onClose={onClose} title={exp ? 'ویرایش هزینه' : 'ثبت هزینه جدید'} subtitle="فقط بگید چی خریدید، چقدر و از کدوم حساب پرداخت شده">
+    <div className="form-sec">
+      <SecHead n={1} t="چی خریدید؟" />
+      <Field label="عنوان هزینه" req><input className="input big-inp" placeholder="مثلاً اجاره دفتر، خرید هاست، ناهار تیم…" value={title} onChange={e => setTitle(e.target.value)} autoFocus /></Field>
     </div>
-    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!title.trim() || !amount} onClick={() => onSave({ id: exp?.id || uid(), title: title.trim(), category, amount, date, accountId, method, projectId: projectId || undefined, recurring, notes, createdAt: exp?.createdAt || todayISO() } as Expense)}><IconCheck width={16} height={16} /> ذخیره هزینه</button></div>
+    <div className="form-sec">
+      <SecHead n={2} t="مبلغ و دسته" />
+      <Field label="مبلغ (تومان)" req><div className="amount-big">{moneyField(amount, setAmount)}</div></Field>
+      <div style={{ marginTop: 12 }}>
+        <span className="field" style={{ marginBottom: 8 }}><span>این هزینه برای چیه؟</span></span>
+        <div className="chip-grid">{EXPENSE_CATEGORIES.map(c => <button type="button" key={c} className={`chip-opt ${category === c ? 'sel' : ''}`} onClick={() => setCategory(c)}>{c}</button>)}</div>
+      </div>
+    </div>
+    <div className="form-sec">
+      <SecHead n={3} t="کی و از کجا پرداخت شده؟" />
+      <div className="grid2">
+        <Field label="تاریخ پرداخت" req hint={`به تاریخ شمسی: ${formatJalali(date)}`}><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
+        <Field label="پرداخت از حساب" req hint="موجودی بعد از این پرداخت، خودکار کم می‌شود"><select className="input" value={accountId} onChange={e => setAccountId(e.target.value)}>{db.accounts.map((a: Account) => <option key={a.id} value={a.id}>{a.name} — موجودی {moneyShort(accountBalance(db, a.id))}</option>)}</select></Field>
+      </div>
+    </div>
+    <button type="button" className={`adv-toggle ${showAdv ? 'open' : ''}`} onClick={() => setShowAdv(!showAdv)}>
+      گزینه‌های بیشتر — پروژه، روش پرداخت و توضیحات <IconArrowDown className="chev" width={15} height={15} />
+    </button>
+    {showAdv && <div className="adv-body">
+      <div className="form-grid">
+        <Field label="پروژه مرتبط"><select className="input" value={projectId} onChange={e => setProjectId(e.target.value)}><option value="">هزینه عمومی دفتر</option>{db.projects.map((pr: Project) => <option key={pr.id} value={pr.id}>{pr.name}</option>)}</select></Field>
+        <Field label="روش پرداخت"><select className="input" value={method} onChange={e => setMethod(e.target.value)}><option>انتقال بانکی</option><option>کارتخوان</option><option>نقد</option><option>چک</option></select></Field>
+        <Field label="تکرارشونده؟"><label className="switch" style={{ paddingTop: 8 }}><input type="checkbox" checked={recurring} onChange={e => setRecurring(e.target.checked)} /><span className="track" /> هزینه ثابت ماهانه (حقوق، اجاره…)</label></Field>
+        <Field label="توضیحات"><textarea className="input" placeholder="هر نکته‌ای که بعداً به یاد بیاورید…" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+      </div>
+    </div>}
+    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!title.trim() || !amount} onClick={() => onSave({ id: exp?.id || uid(), title: title.trim(), category, amount, date, accountId, method, projectId: projectId || undefined, recurring, notes, createdAt: exp?.createdAt || todayISO() } as Expense)}><IconCheck width={16} height={16} /> {exp ? 'ذخیره تغییرات' : 'ثبت هزینه'}</button></div>
   </Modal>
 }
+
 function IncomeFormModal({ db, inc, onClose, onSave }: any) {
   const [title, setTitle] = useState(inc?.title || ''); const [category, setCategory] = useState(inc?.category || INCOME_CATEGORIES[0]); const [amount, setAmount] = useState(inc?.amount || 0); const [date, setDate] = useState(inc?.date || todayISO()); const [accountId, setAccountId] = useState(inc?.accountId || db.accounts[0]?.id || ''); const [notes, setNotes] = useState(inc?.notes || '')
   return <Modal open onClose={onClose} title={inc ? 'ویرایش درآمد' : 'ثبت سایر درآمد'} subtitle="درآمدهایی غیر از دریافت فاکتور — مثل سود بانکی یا فروش جانبی">
@@ -816,19 +878,28 @@ function IncomeFormModal({ db, inc, onClose, onSave }: any) {
 }
 function ClientFormModal({ client, onClose, onSave }: any) {
   const [f, setF] = useState({ name: client?.name || '', company: client?.company || '', phone: client?.phone || '', email: client?.email || '', address: client?.address || '', notes: client?.notes || '' })
+  const [showAdv, setShowAdv] = useState(false)
   const set = (k: string, v: string) => setF({ ...f, [k]: v })
-  return <Modal open onClose={onClose} title={client ? 'ویرایش مشتری' : 'افزودن مشتری جدید'} subtitle="این اطلاعات روی فاکتور و پرونده مشتری نمایش داده می‌شود">
+  return <Modal open onClose={onClose} title={client ? 'ویرایش مشتری' : 'افزودن مشتری جدید'} subtitle="اسم و شماره تماس کافیه — بقیه هر وقت خواستید کامل می‌شود">
     <div className="form-grid">
-      <Field label="نام و نام خانوادگی / شرکت"><input className="input" value={f.name} onChange={e => set('name', e.target.value)} placeholder="مثلاً سارا محمدی" autoFocus /></Field>
-      <Field label="نام شرکت / برند (اختیاری)"><input className="input" value={f.company} onChange={e => set('company', e.target.value)} placeholder="مثلاً کافه آرامش" /></Field>
-      <Field label="موبایل"><input className="input" value={f.phone} onChange={e => set('phone', e.target.value)} placeholder="0912…" /></Field>
-      <Field label="ایمیل"><input className="input" value={f.email} onChange={e => set('email', e.target.value)} /></Field>
-      <Field label="آدرس"><input className="input" value={f.address} onChange={e => set('address', e.target.value)} /></Field>
-      <Field label="یادداشت داخلی"><textarea className="input" value={f.notes} onChange={e => set('notes', e.target.value)} placeholder="شرایط پرداخت، ترجیحات تماس…" /></Field>
+      <Field label="نام مشتری" req><input className="input big-inp" value={f.name} onChange={e => set('name', e.target.value)} placeholder="مثلاً سارا محمدی" autoFocus /></Field>
+      <Field label="نام شرکت یا برند"><input className="input" value={f.company} onChange={e => set('company', e.target.value)} placeholder="مثلاً کافه آرامش" /></Field>
+      <Field label="شماره موبایل" hint="برای ارسال فاکتور و پیگیری پرداخت"><input className="input" value={f.phone} onChange={e => set('phone', e.target.value)} placeholder="0912 …" dir="ltr" style={{ textAlign: 'right' }} /></Field>
     </div>
-    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!f.name.trim()} onClick={() => onSave({ id: client?.id || uid(), ...f, createdAt: client?.createdAt || todayISO() } as Client)}><IconCheck width={16} height={16} /> ذخیره مشتری</button></div>
+    <button type="button" className={`adv-toggle ${showAdv ? 'open' : ''}`} onClick={() => setShowAdv(!showAdv)} style={{ marginTop: 14 }}>
+      اطلاعات بیشتر — ایمیل، آدرس و یادداشت داخلی <IconArrowDown className="chev" width={15} height={15} />
+    </button>
+    {showAdv && <div className="adv-body">
+      <div className="form-grid">
+        <Field label="ایمیل"><input className="input" value={f.email} onChange={e => set('email', e.target.value)} placeholder="name@company.ir" dir="ltr" style={{ textAlign: 'right' }} /></Field>
+        <Field label="آدرس"><input className="input" value={f.address} onChange={e => set('address', e.target.value)} placeholder="شهر و نشانی محل کار" /></Field>
+        <Field label="یادداشت داخلی" hint="این یادداشت فقط برای خودتان است و روی فاکتور چاپ نمی‌شود"><textarea className="input" value={f.notes} onChange={e => set('notes', e.target.value)} placeholder="مثلاً پرداخت معمولاً سر وقت است…" /></Field>
+      </div>
+    </div>}
+    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!f.name.trim()} onClick={() => onSave({ id: client?.id || uid(), ...f, createdAt: client?.createdAt || todayISO() } as Client)}><IconCheck width={16} height={16} /> {client ? 'ذخیره تغییرات' : 'افزودن مشتری'}</button></div>
   </Modal>
 }
+
 function ProjectFormModal({ db, proj, onClose, onSave }: any) {
   const [name, setName] = useState(proj?.name || ''); const [clientId, setClientId] = useState(proj?.clientId || db.clients[0]?.id || ''); const [service, setService] = useState(proj?.service || 'طراحی وب‌سایت'); const [status, setStatus] = useState<Project['status']>(proj?.status || 'active'); const [budget, setBudget] = useState(proj?.budget || 0); const [progress, setProgress] = useState(proj?.progress || 0); const [deadline, setDeadline] = useState(proj?.deadline || offsetISO(30)); const [description, setDescription] = useState(proj?.description || '')
   return <Modal open onClose={onClose} title={proj ? 'ویرایش پروژه' : 'تعریف پروژه جدید'} subtitle="بودجه، پیشرفت و مهلت تحویل را مشخص کنید">
@@ -860,17 +931,40 @@ function AccountFormModal({ acct, onClose, onSave }: any) {
 }
 function TransferModal({ db, onClose, onSave }: any) {
   const [fromId, setFromId] = useState(db.accounts[0]?.id || ''); const [toId, setToId] = useState(db.accounts[1]?.id || ''); const [amount, setAmount] = useState(0); const [date, setDate] = useState(todayISO()); const [note, setNote] = useState('')
-  return <Modal open onClose={onClose} title="انتقال وجه بین حساب‌ها" subtitle="پول از یک حساب کم و به حساب دیگر اضافه می‌شود — سود و زیان تغییر نمی‌کند">
-    <div className="form-grid">
-      <Field label="از حساب"><select className="input" value={fromId} onChange={e => setFromId(e.target.value)}>{db.accounts.map((a: Account) => <option key={a.id} value={a.id}>{a.name} — {moneyShort(accountBalance(db, a.id))}</option>)}</select></Field>
-      <Field label="به حساب"><select className="input" value={toId} onChange={e => setToId(e.target.value)}>{db.accounts.map((a: Account) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Field>
-      <Field label="مبلغ (تومان)">{moneyField(amount, setAmount)}</Field>
-      <Field label="تاریخ" hint={formatJalali(date)}><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
-      <Field label="توضیح"><input className="input" value={note} onChange={e => setNote(e.target.value)} placeholder="مثلاً شارژ صندوق دفتر" /></Field>
+  const [showAdv, setShowAdv] = useState(false)
+  const fromBal = accountBalance(db, fromId)
+  const afterBal = fromBal - amount
+  const same = fromId === toId
+  return <Modal open onClose={onClose} title="انتقال وجه بین حساب‌ها" subtitle="پول از یک حساب برداشته و به حساب دیگر اضافه می‌شود — روی سود و زیان اثری ندارد">
+    <Field label="از این حساب برداشته شود" req>
+      <select className="input big-inp" value={fromId} onChange={e => setFromId(e.target.value)}>{db.accounts.map((a: Account) => <option key={a.id} value={a.id}>{a.name} — موجودی {moneyShort(accountBalance(db, a.id))}</option>)}</select>
+    </Field>
+    <div className="swap-wrap">
+      <button type="button" className="swap-btn" title="جابه‌جایی جهت انتقال" onClick={() => { setFromId(toId); setToId(fromId) }}><IconSwap width={16} height={16} /></button>
     </div>
-    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!amount || fromId === toId} onClick={() => onSave({ id: uid(), fromId, toId, amount, date, note })}><IconSwap width={16} height={16} /> انجام انتقال</button></div>
+    <Field label="به این حساب اضافه شود" req>
+      <select className="input big-inp" value={toId} onChange={e => setToId(e.target.value)}>{db.accounts.map((a: Account) => <option key={a.id} value={a.id}>{a.name} — موجودی {moneyShort(accountBalance(db, a.id))}</option>)}</select>
+    </Field>
+    {same && <p style={{ color: 'var(--red)', fontSize: 13, margin: '10px 0 0' }}>حساب مبدأ و مقصد نباید یکی باشند.</p>}
+    <div style={{ marginTop: 16 }}>
+      <Field label="مبلغ انتقال (تومان)" req hint={amount > 0 ? (afterBal < 0 ? `موجودی حساب مبدأ منفی می‌شود: ${moneyShort(afterBal)}` : `بعد از انتقال، موجودی مبدأ: ${moneyShort(afterBal)}`) : 'مبلغی که می‌خواهید جابه‌جا کنید'}>
+        <div className="amount-big">{moneyField(amount, setAmount)}</div>
+      </Field>
+      {amount > fromBal && !same && <p style={{ color: 'var(--amber)', fontSize: 12.5, margin: '6px 0 0' }}>توجه: مبلغ از موجودی حساب مبدأ بیشتر است و آن را منفی می‌کند.</p>}
+    </div>
+    <button type="button" className={`adv-toggle ${showAdv ? 'open' : ''}`} onClick={() => setShowAdv(!showAdv)} style={{ marginTop: 16 }}>
+      گزینه‌های بیشتر — تاریخ و توضیح <IconArrowDown className="chev" width={15} height={15} />
+    </button>
+    {showAdv && <div className="adv-body">
+      <div className="grid2">
+        <Field label="تاریخ انتقال" hint={`به تاریخ شمسی: ${formatJalali(date)}`}><input className="input" type="date" value={date} onChange={e => setDate(e.target.value)} /></Field>
+        <Field label="توضیح"><input className="input" value={note} onChange={e => setNote(e.target.value)} placeholder="مثلاً شارژ صندوق دفتر" /></Field>
+      </div>
+    </div>}
+    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!amount || same} onClick={() => onSave({ id: uid(), fromId, toId, amount, date, note })}><IconSwap width={16} height={16} /> انجام انتقال</button></div>
   </Modal>
 }
+
 function ClientDetail({ db, client, onClose, onEdit, onViewInvoice, onNewInvoice }: any) {
   const invs = db.invoices.filter((i: Invoice) => i.clientId === client.id).sort((a: Invoice, b: Invoice) => b.issueDate.localeCompare(a.issueDate))
   const projs = db.projects.filter((p: Project) => p.clientId === client.id)
