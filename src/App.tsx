@@ -110,6 +110,7 @@ export default function App() {
   const [invModal, setInvModal] = useState<{ mode: 'new' | 'edit'; inv?: Invoice } | null>(null)
   const [viewInvId, setViewInvId] = useState<string | null>(null)
   const [navCompact, setNavCompact] = useState(false)
+  const [moreOpen, setMoreOpen] = useState(false)
   const navExpandUntilRef = useRef(0)
   const expandNav = (ms = 800) => { navExpandUntilRef.current = Date.now() + ms; setNavCompact(false) }
   useEffect(() => {
@@ -123,7 +124,7 @@ export default function App() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  useEffect(() => { window.scrollTo(0, 0); expandNav(1500) }, [view])
+  useEffect(() => { window.scrollTo(0, 0); expandNav(1500); setMoreOpen(false) }, [view])
   const [fabMenu, setFabMenu] = useState(false)
   const fabActions = [
     { label: 'فاکتور جدید', icon: <IconInvoice width={17} height={17} />, bg: '#E7F5EE', fg: '#0E7C66', fn: () => setInvModal({ mode: 'new' }) },
@@ -208,6 +209,15 @@ export default function App() {
           <div className="nav-label">تحلیل و سیستم</div>
           {navItems.slice(6).map(n => <button key={n.id} className={`nav-item ${view === n.id ? 'active' : ''}`} onClick={() => setView(n.id)}>{n.icon}{n.label}{n.badge ? <span className="count">{faNum(n.badge)}</span> : null}</button>)}
         </nav>
+      {moreOpen && <div className="more-sheet" role="menu">
+        {navItems.filter(n => ['projects', 'accounts', 'settings'].includes(n.id)).map(n => (
+          <button key={n.id} className={`more-item ${view === n.id ? 'active' : ''}`} onClick={() => { setView(n.id); setMoreOpen(false) }}>
+            <span className="more-ic">{n.icon}</span>
+            <span className="more-lb">{n.label}</span>
+            <span className="more-ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
+          </button>
+        ))}
+      </div>}
         <div className="side-foot">
           <div className="cash-pill"><small>موجودی کل حساب‌ها</small><strong>{moneyShort(totalCash)}</strong>{curIncome - curExpense !== 0 && <div className="trend">{curIncome - curExpense >= 0 ? '▲' : '▼'} سود این ماه: {moneyShort(Math.abs(curIncome - curExpense))}</div>}<Sparkline values={series.map((s: any) => s.profit)} /></div>
           <div style={{ fontSize: 11.5, color: '#7E8F85', padding: '0 6px' }}>داده نمونه · ذخیره خودکار روی همین مرورگر</div>
@@ -246,11 +256,15 @@ export default function App() {
       </main>
 
       <div className="bottom-fade" aria-hidden="true" />
+      {moreOpen && <div className="more-backdrop" onClick={() => setMoreOpen(false)} />}
       <nav className={`mobile-nav${navCompact ? ' compact' : ''}`} onClick={() => expandNav()}>
         {navItems.filter(n => ['dashboard', 'invoices', 'expenses', 'clients', 'reports'].includes(n.id)).map(n => <button key={n.id} className={view === n.id ? 'active' : ''} onClick={() => setView(n.id)}>{n.icon}<span className="mnav-label">{n.label.replace(' و درآمدها', '')}</span></button>)}
+        <button className={['projects', 'accounts', 'settings'].includes(view) ? 'active' : ''} onClick={() => { setMoreOpen(o => !o); setFabMenu(false) }} aria-label="بیشتر">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9" /><circle cx="12" cy="12" r="1.9" /><circle cx="19" cy="12" r="1.9" /></svg><span className="mnav-label">بیشتر</span>
+        </button>
       </nav>
-      <button type="button" className={`fab fab-search-btn${navCompact ? ' compact' : ''}`} aria-label="جستجوی سراسری" onClick={() => setSearchOpen(true)}><IconSearch width={22} height={22} /></button>
-      <div className={`fab-create-wrap${navCompact ? ' compact' : ''}`}>
+      <button type="button" className={`fab fab-search-btn${navCompact ? ' compact' : ''}${moreOpen ? ' fab-hidden' : ''}`} aria-label="جستجوی سراسری" onClick={() => setSearchOpen(true)}><IconSearch width={22} height={22} /></button>
+      <div className={`fab-create-wrap${navCompact ? ' compact' : ''}${moreOpen ? ' fab-hidden' : ''}`}>
         {fabMenu && <>
           <div className="fab-backdrop" onClick={() => setFabMenu(false)} />
           <div className="fab-menu">

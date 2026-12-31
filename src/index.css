@@ -1081,3 +1081,20 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .cfm-stat label{font-size:11.5px;color:var(--muted)}
 .cfm-stat b{font-size:14.5px}
 @media(max-width:480px){.cfm-stat{padding:8px 10px}.cfm-stat b{font-size:12.5px}}
+
+/* ——— Mobile «more» sheet (projects/accounts/settings) ——— */
+.fab-search-btn{transition:bottom .35s cubic-bezier(.22,1,.36,1),opacity .25s ease,transform .25s ease}
+.fab-create-wrap{transition:bottom .35s cubic-bezier(.22,1,.36,1),opacity .25s ease,transform .25s ease}
+.fab-hidden{opacity:0!important;pointer-events:none!important;transform:scale(.75)}
+.more-backdrop{position:fixed;inset:0;z-index:63;background:rgba(10,16,13,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);animation:fadeIn .25s ease both}
+.more-sheet{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:66;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 40%),rgba(12,19,16,.80);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 50px -16px rgba(11,20,16,.55),inset 0 1px 0 rgba(255,255,255,.14);animation:fadeUp .3s cubic-bezier(.22,1,.36,1) both}
+.mobile-nav.compact + .more-sheet{bottom:calc(72px + env(safe-area-inset-bottom))}
+.more-item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:16px;background:transparent;color:#E7F2EC;font:inherit;font-size:15px;font-weight:650;cursor:pointer;text-align:right}
+.more-item:active{background:rgba(255,255,255,.10)}
+.more-item.active{background:rgba(124,242,196,.16);color:#7CF2C4}
+.more-ic{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#A7F3D0;flex:0 0 auto}
+.more-ic svg{width:19px;height:19px}
+.more-lb{flex:1}
+.more-ch{color:rgba(255,255,255,.4);display:flex}
+.more-ch svg{width:16px;height:16px;transform:rotate(90deg)}
+@media(min-width:761px){.more-sheet,.more-backdrop{display:none}}
