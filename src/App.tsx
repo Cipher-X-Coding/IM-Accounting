@@ -444,6 +444,8 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
   const periods = [{ id: 'all', label: 'همه زمان‌ها' }, { id: 'today', label: 'امروز' }, { id: 'week', label: '۷ روز اخیر' }, { id: 'month', label: 'این ماه' }, { id: 'prev', label: 'ماه قبل' }, { id: 'q3', label: '۳ ماه اخیر' }, { id: 'half', label: '۶ ماه اخیر' }, { id: 'year', label: 'امسال' }, { id: 'custom', label: 'بازه سفارشی' }]
   const periodCount = (per: string) => db.invoices.filter((i: Invoice) => matchPeriod(i, per)).length
   const tabs = [{ id: 'all', label: 'همه' }, { id: 'draft', label: 'پیش‌نویس' }, { id: 'sent', label: 'ارسال‌شده' }, { id: 'partial', label: 'پرداخت جزئی' }, { id: 'paid', label: 'پرداخت‌شده' }, { id: 'overdue', label: 'سررسید گذشته' }]
+  const statusOpts = tabs.map(t => ({ value: t.id, label: t.id === 'all' ? 'همه وضعیت‌ها' : t.label, sub: faNum(counts[t.id] || 0) + ' فاکتور' }))
+  const periodOpts = periods.map(per => ({ value: per.id, label: per.label, sub: per.id === 'custom' ? (fromDate || toDate ? faNum(periodCount('custom')) + ' فاکتور' : 'انتخاب بازه از و تا') : faNum(periodCount(per.id)) + ' فاکتور' }))
   const exportCSV = () => downloadCSV('invoices.csv', [['شماره', 'مشتری', 'عنوان', 'تاریخ صدور', 'مبلغ کل (تومان)', 'پرداخت‌شده', 'باقیمانده', 'وضعیت'], ...list.map((i: Invoice) => [i.number, clientById[i.clientId]?.company || clientById[i.clientId]?.name || '', i.title, formatJalali(i.issueDate), String(invoiceTotal(i)), String(invoicePaid(i)), String(invoiceRemaining(i)), STATUS_META[effectiveStatus(i)].label])])
   return <div className="inv-page">
     <div className="card inv-sum">
@@ -453,20 +455,14 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
       <div className={`stat ${ovCount ? 'danger' : ''}`}><small>سررسید گذشته · {ovCount ? `${faNum(ovCount)} فاکتور` : 'ندارد'}</small><b className="num">{ovCount ? moneyShort(sumOv) : '—'}</b></div>
     </div>
     <div className="toolbar">
-      <div className="tabs">{tabs.map(t => <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>{t.label}<span className={`tab-count${t.id === 'overdue' && (counts[t.id] || 0) > 0 ? ' count-red' : ''}`}>{faNum(counts[t.id] || 0)}</span></button>)}</div>
+      <div className="inv-fsel"><Select small value={tab} onChange={setTab} options={statusOpts} /></div>
+      <div className="inv-fsel"><Select small value={period} onChange={setPeriod} options={periodOpts} /></div>
+      {period === 'custom' && <span className="itb-range"><span>از</span><div className="itb-pick"><JalaliDatePicker value={fromDate} onChange={setFromDate} /></div><span>تا</span><div className="itb-pick"><JalaliDatePicker value={toDate} onChange={setToDate} /></div></span>}
       <div className="searchbox"><IconSearch /><input placeholder="جستجو در فاکتورها…" value={q} onChange={e => setQ(e.target.value)} /></div>
       <div className="spacer" />
       <div className="inv-sort" style={{ width: 176, flex: '0 0 auto' }}><Select small value={sort} onChange={setSort} options={[{ value: 'new', label: 'جدیدترین صدور' }, { value: 'amount', label: 'بیشترین مبلغ' }, { value: 'due', label: 'نزدیک‌ترین سررسید' }]} /></div>
       <button className="btn btn-ghost" onClick={exportCSV}><IconDownload /> خروجی Excel</button>
       <button className="btn btn-accent" onClick={onNew}><IconPlus /> فاکتور جدید</button>
-    </div>
-    <div className="inv-timebar">
-      <span className="itb-label"><IconClock width={16} height={16} /> بازه صدور:</span>
-      <div className="tabs">{periods.map(per => <button key={per.id} className={`tab ${period === per.id ? 'active' : ''}`} onClick={() => setPeriod(per.id)}>{per.label}{!(per.id === 'custom' && !fromDate && !toDate) && <span className="tab-count">{faNum(periodCount(per.id))}</span>}</button>)}</div>
-      {period === 'custom' && <span className="itb-range">
-        <span>از</span><div className="itb-pick"><JalaliDatePicker value={fromDate} onChange={setFromDate} /></div>
-        <span>تا</span><div className="itb-pick"><JalaliDatePicker value={toDate} onChange={setToDate} /></div>
-      </span>}
     </div>
     <div className="card">
       {list.length === 0 ? <Empty title="فاکتوری پیدا نشد" desc="با فیلتر دیگری امتحان کنید یا اولین فاکتور را صادر کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> صدور فاکتور</button>} /> : <>
