@@ -3,7 +3,7 @@ import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome } from
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
-import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, downloadCSV, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, JALALI_MONTHS } from './utils'
+import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, JALALI_MONTHS } from './utils'
 import { Select, JalaliDatePicker, Tick, NumField } from './controls'
 import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
@@ -25,16 +25,6 @@ const TYPE_META: Record<Account['type'], { label: string; bg: string; color: str
 const CAT_COLORS = ['#0E7C66', '#2E90FA', '#7A5AF8', '#F79009', '#F04438', '#12B76A', '#06AED4', '#EE46BC', '#98A2B3', '#B54708', '#175CD3']
 const catColor = (c: string) => CAT_COLORS[Math.abs([...c].reduce((a, x) => a + x.charCodeAt(0), 0)) % CAT_COLORS.length]
 type View = 'dashboard' | 'invoices' | 'expenses' | 'clients' | 'projects' | 'accounts' | 'reports' | 'settings'
-const VIEW_TITLES: Record<View, { t: string; s: string }> = {
-  dashboard: { t: 'داشبورد مالی', s: 'نمای کلی درآمد، هزینه و نقدینگی آژانس' },
-  invoices: { t: 'فاکتورها', s: 'صدور، ارسال و پیگیری پرداخت — از پیش‌پرداخت تا تسویه' },
-  expenses: { t: 'هزینه‌ها و درآمدها', s: 'گردش مالی روزانه استودیو در یک نما' },
-  clients: { t: 'مشتریان', s: 'پرونده کامل هر مشتری: سوابق، بدهی و پروژه‌ها' },
-  projects: { t: 'پروژه‌ها', s: 'پیگیری پیشرفت، بودجه و فاکتورهای هر پروژه' },
-  accounts: { t: 'حساب‌ها', s: 'بانک، کارتخوان و صندوق نقد — موجودی لحظه‌ای' },
-  reports: { t: 'گزارش‌ها', s: 'سود و زیان، جریان نقدی و عملکرد مشتریان' },
-  settings: { t: 'تنظیمات', s: 'مشخصات کسب‌وکار، مالیات و پشتیبان‌گیری داده‌ها' },
-}
 
 
 /** شمارنده متحرک اعداد KPI — از مقدار قبلی تا جدید با easing نرم */
@@ -90,14 +80,8 @@ export default function App() {
   const [db, setDb] = useState<DB>(loadDB)
   const [view, setView] = useState<View>('dashboard')
   const [toasts, setToasts] = useState<{ id: string; msg: string; kind: 'ok' | 'err' }[]>([])
-  const [query, setQuery] = useState('')
-  const [searchFocus, setSearchFocus] = useState(false)
   // modals
   const [invModal, setInvModal] = useState<{ mode: 'new' | 'edit'; inv?: Invoice } | null>(null)
-  const exportRef = useRef<(() => void) | null>(null)
-  const pageActionsRef = useRef<any>(null)
-  const [pageActionLabel, setPageActionLabel] = useState('')
-  const registerPageActions = (a: any) => { pageActionsRef.current = a; setPageActionLabel(prev => (prev === (a?.label || '') ? prev : (a?.label || ''))) }
   const [viewInvId, setViewInvId] = useState<string | null>(null)
   const [navCompact, setNavCompact] = useState(false)
   const navExpandUntilRef = useRef(0)
@@ -171,7 +155,6 @@ export default function App() {
     db.incomes.filter(i => i.title.includes(q)).slice(0, 3).forEach(i => out.push({ kind: 'درآمد', title: i.title, sub: i.category + ' · ' + moneyShort(i.amount), go: () => setIncModal({ mode: 'edit', inc: i }) }))
     return out
   }
-  const searchResults = useMemo(() => runSearch(query), [query, db, clientById]) // eslint-disable-line
   const [searchOpen, setSearchOpen] = useState(false)
   const [overlayQ, setOverlayQ] = useState('')
   const [overlayIdx, setOverlayIdx] = useState(0)
@@ -206,18 +189,6 @@ export default function App() {
       </aside>
 
       <main className="main">
-        <div className={`topbar${(view === 'invoices' || view === 'expenses' || view === 'clients') ? ' topbar-notitle' : ''}`}>
-          {view !== 'invoices' && view !== 'expenses' && view !== 'clients' && <div className="topbar-title"><h2>{VIEW_TITLES[view].t}</h2><div className="sub">{VIEW_TITLES[view].s} · <span>{formatJalali(todayISO())}</span></div></div>}
-          <div className="searchbox">
-            <IconSearch /><input placeholder="جستجو: مشتری، شماره فاکتور، پروژه…" value={query} onChange={e => setQuery(e.target.value)} onFocus={() => setSearchFocus(true)} onBlur={() => setTimeout(() => setSearchFocus(false), 180)} />
-            {searchFocus && searchResults.length > 0 && <div className="search-results">{searchResults.map((r, i) => <button key={i} onClick={() => { r.go(); setQuery('') }}><Badge tone="gray">{r.kind}</Badge><span><span className="row-main" style={{ display: 'block', fontSize: 13.5 }}>{r.title}</span><small>{r.sub}</small></span></button>)}</div>}
-          </div>
-          {view === 'invoices' && <button className="btn btn-ghost" onClick={() => exportRef.current?.()}><IconDownload /> خروجی Excel</button>}
-          {view === 'expenses' && <button className="btn btn-ghost" onClick={() => pageActionsRef.current?.onExport?.()}><IconDownload /> خروجی Excel</button>}
-          {view === 'expenses'
-            ? (pageActionLabel ? <button className="btn btn-accent" onClick={() => pageActionsRef.current?.onPrimary?.()}><IconPlus /> {pageActionLabel}</button> : null)
-            : (view !== 'clients' && <button className="btn btn-accent" onClick={() => setInvModal({ mode: 'new' })}><IconPlus /> فاکتور جدید</button>)}
-        </div>
 
         {view === 'dashboard' && <Dashboard db={db} series={series} curIncome={curIncome} prevIncome={prevIncome} curExpense={curExpense} prevExpense={prevExpense} outstanding={outstanding} overdueAmt={overdueAmt} overdueCount={overdueCount} ledger={ledger} clientById={clientById}
           onNewInvoice={() => setInvModal({ mode: 'new' })} onNewExpense={() => setExpModal({ mode: 'new' })} onNewClient={() => setClientModal({ mode: 'new' })} onTransfer={() => setTransferOpen(true)}
@@ -225,12 +196,12 @@ export default function App() {
 
         {view === 'invoices' && <InvoicesPage db={db} clientById={clientById} projById={projById} onNew={() => setInvModal({ mode: 'new' })} onEdit={inv => setInvModal({ mode: 'edit', inv })} onView={setViewInvId} onPay={setPayInvId}
           onDelete={inv => askConfirm('حذف فاکتور', `فاکتور ${inv.number} حذف شود؟ سوابق پرداخت آن نیز پاک می‌شود.`, () => { setDb(d => ({ ...d, invoices: d.invoices.filter(x => x.id !== inv.id) })); toast('فاکتور حذف شد') })}
-          onStatus={(inv, st) => { setDb(d => ({ ...d, invoices: d.invoices.map(x => x.id === inv.id ? { ...x, status: st } : x) })); toast('وضعیت فاکتور به‌روز شد') }} toast={toast} registerExport={(fn: any) => { exportRef.current = fn }} />}
+          onStatus={(inv, st) => { setDb(d => ({ ...d, invoices: d.invoices.map(x => x.id === inv.id ? { ...x, status: st } : x) })); toast('وضعیت فاکتور به‌روز شد') }} toast={toast} />}
 
         {view === 'expenses' && <ExpensesPage db={db} clientById={clientById} projById={projById} ledger={ledger} acctById={acctById}
           onNewExp={() => setExpModal({ mode: 'new' })} onEditExp={e => setExpModal({ mode: 'edit', exp: e })} onNewInc={() => setIncModal({ mode: 'new' })} onEditInc={i => setIncModal({ mode: 'edit', inc: i })}
           onDeleteExp={e => askConfirm('حذف هزینه', `«${e.title}» به مبلغ ${money(e.amount)} حذف شود؟`, () => { setDb(d => ({ ...d, expenses: d.expenses.filter(x => x.id !== e.id) })); toast('هزینه حذف شد') })}
-          onDeleteInc={i => askConfirm('حذف درآمد', `«${i.title}» حذف شود؟`, () => { setDb(d => ({ ...d, incomes: d.incomes.filter(x => x.id !== i.id) })); toast('درآمد حذف شد') })} registerPageActions={registerPageActions} />}
+          onDeleteInc={i => askConfirm('حذف درآمد', `«${i.title}» حذف شود؟`, () => { setDb(d => ({ ...d, incomes: d.incomes.filter(x => x.id !== i.id) })); toast('درآمد حذف شد') })} />}
 
         {view === 'clients' && <ClientsPage db={db} onNew={() => setClientModal({ mode: 'new' })} onEdit={c => setClientModal({ mode: 'edit', client: c })} onDetail={setClientDetailId}
           onNewInvoice={c => setInvModal({ mode: 'new' })} toast={toast} />}
@@ -454,7 +425,7 @@ function Dashboard(props: any) {
 }
 
 /* ================= Invoices ================= */
-function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, onDelete, onStatus, toast, registerExport }: any) {
+function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, onDelete, onStatus, toast }: any) {
   const [tab, setTab] = useState<string>('all'); const [q, setQ] = useState(''); const [sort, setSort] = useState('new')
   const [period, setPeriod] = useState('all'); const [fromDate, setFromDate] = useState(''); const [toDate, setToDate] = useState('')
   const counts: Record<string, number> = { all: db.invoices.length }
@@ -506,8 +477,6 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
   const tabs = [{ id: 'all', label: 'همه' }, { id: 'draft', label: 'پیش‌نویس' }, { id: 'sent', label: 'ارسال‌شده' }, { id: 'partial', label: 'پرداخت جزئی' }, { id: 'paid', label: 'پرداخت‌شده' }, { id: 'overdue', label: 'سررسید گذشته' }]
   const statusOpts = tabs.map(t => ({ value: t.id, label: t.id === 'all' ? 'همه وضعیت‌ها' : t.label, sub: faNum(counts[t.id] || 0) + ' فاکتور' }))
   const periodOpts = periods.map(per => ({ value: per.id, label: per.label, sub: per.id === 'custom' ? (fromDate || toDate ? faNum(periodCount('custom')) + ' فاکتور' : 'انتخاب بازه از و تا') : faNum(periodCount(per.id)) + ' فاکتور' }))
-  const exportCSV = () => downloadCSV('invoices.csv', [['شماره', 'مشتری', 'عنوان', 'تاریخ صدور', 'مبلغ کل (تومان)', 'پرداخت‌شده', 'باقیمانده', 'وضعیت'], ...list.map((i: Invoice) => [i.number, clientById[i.clientId]?.company || clientById[i.clientId]?.name || '', i.title, formatJalali(i.issueDate), String(invoiceTotal(i)), String(invoicePaid(i)), String(invoiceRemaining(i)), STATUS_META[effectiveStatus(i)].label])])
-  useEffect(() => { if (registerExport) registerExport(exportCSV) })
   return <div className="inv-page">
     <div className="inv-filterrow">
       <div className="inv-fsel"><Select small value={tab} onChange={setTab} options={statusOpts} /></div>
@@ -560,7 +529,7 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
 }
 
 /* ================= Expenses / Incomes / Ledger ================= */
-function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, onEditExp, onNewInc, onEditInc, onDeleteExp, onDeleteInc, registerPageActions }: any) {
+function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, onEditExp, onNewInc, onEditInc, onDeleteExp, onDeleteInc }: any) {
   const [tab, setTab] = useState<'exp' | 'inc' | 'ledger'>('exp')
   const [cat, setCat] = useState('all')
   const [sort, setSort] = useState('new')
@@ -602,12 +571,6 @@ function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, on
   const tabDates: string[] = tab === 'exp' ? db.expenses.map((e: Expense) => e.date) : tab === 'inc' ? db.incomes.map((i: OtherIncome) => i.date) : ledger.map((r: any) => r.date)
   const periodOpts = periods.map(per => ({ value: per.id, label: per.label, sub: per.id === 'custom' ? (fromDate || toDate ? faNum(tabDates.filter(d => matchDate(d, 'custom')).length) + ' قلم' : 'انتخاب بازه از و تا') : faNum(tabDates.filter(d => matchDate(d, per.id)).length) + ' قلم' }))
   const sortOpts = [{ value: 'new', label: 'جدیدترین تاریخ' }, { value: 'old', label: 'قدیمی‌ترین تاریخ' }, { value: 'amtD', label: 'بیشترین مبلغ' }, { value: 'amtA', label: 'کمترین مبلغ' }]
-  const exportCSVNow = () => {
-    if (tab === 'exp') downloadCSV('expenses.csv', [['عنوان', 'دسته', 'مبلغ (تومان)', 'تاریخ', 'حساب'], ...exps.map((e: Expense) => [e.title, e.category, String(e.amount), formatJalali(e.date), acctById[e.accountId]?.name || ''])])
-    else if (tab === 'inc') downloadCSV('incomes.csv', [['عنوان', 'دسته', 'مبلغ (تومان)', 'تاریخ', 'حساب'], ...incs.map((i: OtherIncome) => [i.title, i.category, String(i.amount), formatJalali(i.date), acctById[i.accountId]?.name || ''])])
-    else downloadCSV('ledger.csv', [['شرح', 'حساب', 'تاریخ', 'مبلغ (تومان)'], ...ledgerSorted.map((r: any) => [r.title, acctById[r.accountId]?.name || '', formatJalali(r.date), String(r.amount)])])
-  }
-  useEffect(() => { if (registerPageActions) registerPageActions({ label: tab === 'ledger' ? '' : tab === 'exp' ? 'هزینه جدید' : 'درآمد جدید', onPrimary: tab === 'exp' ? onNewExp : onNewInc, onExport: exportCSVNow }) })
   const switchTab = (v: string) => { setTab(v as any); setCat('all') }
   const curList = tab === 'exp' ? exps : tab === 'inc' ? incs : ledgerSorted
   const sumTab = tab === 'exp' ? exps.reduce((s: number, e: Expense) => s + e.amount, 0) : incs.reduce((s: number, i: OtherIncome) => s + i.amount, 0)
@@ -760,7 +723,7 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
         <div className="acct-open" style={{ color: 'var(--muted)', fontSize: 12, marginTop: 5 }}>{faNum(ledger.filter((r: any) => r.accountId === a.id).length)} تراکنش ثبت‌شده در این حساب</div>
       </div> })}
     </div>
-    <div className="card card-pad"><div className="card-head"><div><h3>{sel === 'all' ? 'گردش همه حساب‌ها' : db.accounts.find((a: Account) => a.id === sel)?.name}</h3><p>آخرین تراکنش‌ها — برای فیلتر، روی کارت حساب کلیک کنید</p></div><button className="btn btn-ghost btn-sm" onClick={() => downloadCSV('ledger.csv', [['عنوان', 'شرح', 'تاریخ', 'مبلغ'], ...rows.map((r: any) => [r.title, r.sub, formatJalali(r.date), String(r.kind === 'income' ? r.amount : -r.amount)])])}><IconDownload /> خروجی گردش</button></div>
+    <div className="card card-pad"><div className="card-head"><div><h3>{sel === 'all' ? 'گردش همه حساب‌ها' : db.accounts.find((a: Account) => a.id === sel)?.name}</h3><p>آخرین تراکنش‌ها — برای فیلتر، روی کارت حساب کلیک کنید</p></div></div>
       {rows.length === 0 ? <Empty title="تراکنشی نیست" desc="در این حساب هنوز دریافت یا پرداختی ثبت نشده است." /> : rows.slice(0, 25).map((r: any) => <div className="list-row" key={r.id}><span className="dot" style={{ background: r.kind === 'income' && r.amount ? 'var(--green)' : r.amount ? 'var(--red)' : '#98A2B3' }} /><div className="grow"><div className="t">{r.title}</div><div className="s">{r.sub}</div></div><span className="num" style={{ color: 'var(--muted)', fontSize: 13 }}>{formatJalali(r.date, false)}</span><b className="num">{r.amount === 0 ? 'انتقال داخلی' : (r.kind === 'income' ? '+ ' : '− ') + moneyShort(r.amount)}</b></div>)}
     </div>
   </>
@@ -788,11 +751,8 @@ function ReportsPage({ db, clientById, series, toast }: any) {
     const m = new Map<string, number>(); db.invoices.filter((i: Invoice) => i.status !== 'cancelled' && inPeriod(i.issueDate)).forEach((i: Invoice) => m.set(i.clientId, (m.get(i.clientId) || 0) + invoiceTotal(i)))
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   }, [db.invoices, period])
-  const exportReport = () => {
-    downloadCSV('report.csv', [['شرح', 'مبلغ (تومان)'], ['درآمد فاکتورها (تعهدی)', String(invRevenue)], ['دریافت نقدی از مشتریان', String(cashIn)], ['سایر درآمدها', String(otherInc)], ...expByCat.map(([c, v]) => [`هزینه: ${c}`, String(-v)]), ['سود خالص نقدی', String(profitCash)]]); toast('گزارش دانلود شد')
-  }
   return <>
-    <div className="toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '6 ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button><button className="btn btn-accent" onClick={exportReport}><IconDownload /> خروجی Excel</button></div>
+    <div className="toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '6 ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button></div>
     <div className="kpis" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
       <div className="card kpi"><div className="label">درآمد فاکتورها</div><div className="val"><CountUp value={invRevenue} format={moneyShort} /></div><div className="foot">بر مبنای صدور فاکتور</div></div>
       <div className="card kpi"><div className="label">دریافت نقدی واقعی</div><div className="val" style={{ color: 'var(--green)' }}><CountUp value={cashIn + otherInc} format={moneyShort} /></div><div className="foot">واریز به حساب‌ها + سایر درآمد</div></div>
