@@ -1,5 +1,5 @@
 import type { DB } from './types'
-import { offsetISO, uid, todayISO } from './utils'
+import { offsetISO, uid, todayISO, addMonthsISO } from './utils'
 
 export function seedDB(): DB {
   const accBank = uid(), accCash = uid(), accCard = uid()
@@ -50,6 +50,10 @@ export function seedDB(): DB {
     inv('INV-1404-116', c6, undefined, 'عکاسی منو رستوران رما', [['عکاسی غذا و فضای رستوران', 1, 28_000_000]], 0, 'paid', -156, -142, [{ off: -140, amount: 30_800_000, acc: accCard, method: 'کارتخوان' }]),
     inv('INV-1404-115', c1, undefined, 'مدیریت اینستاگرام — دو ماه پیش', [['مدیریت صفحه و تولید محتوا', 1, 15_000_000]], 0, 'paid', -172, -158, [{ off: -155, amount: 16_500_000, acc: accBank, method: 'انتقال بانکی' }]),
   ] as any
+
+  const serie = invoices.find(i => i.number === 'INV-1404-009')
+  if (serie) { serie.recurring = true; serie.recurNextDate = addMonthsISO(serie.issueDate, 1) }
+
 
   const exp = (title: string, category: string, amount: number, off: number, acc: string, extra: any = {}) => ({
     id: uid(), title, category, amount, date: offsetISO(off), accountId: acc, method: extra.method || 'انتقال بانکی',
