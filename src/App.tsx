@@ -793,7 +793,7 @@ function ReportsPage({ db, clientById, series, toast }: any) {
     return m
   }, [db, clientById])
   const cfCum = useMemo(() => { const m = new Map<string, number>(); let c = 0; series.forEach((s: any) => { c += s.profit; m.set(s.key, c) }); return m }, [series])
-  const [openMonths, setOpenMonths] = useState<Record<string, boolean>>(() => series.length ? { [series[series.length - 1].key]: true } : {})
+  const [cfMonthKey, setCfMonthKey] = useState<string | null>(null)
 
   return <>
     <div className="toolbar report-toolbar"><div className="tabs">{(['month', 'year', '6m', 'all'] as any[]).map((id: any) => <button key={id} className={`tab ${period === id ? 'active' : ''}`} onClick={() => setPeriod(id)}>{{ month: 'این ماه', year: 'سال جاری شمسی', '6m': '6 ماه اخیر', all: 'کل دوره' }[id]}</button>)}</div><div className="spacer" /><button className="btn btn-ghost report-print" aria-label="چاپ گزارش" onClick={() => window.print()}><IconPrint /> چاپ گزارش</button></div>
@@ -821,11 +821,9 @@ function ReportsPage({ db, clientById, series, toast }: any) {
     <div className="card card-pad"><div className="card-head"><div><h3>جریان نقدی ماهانه</h3><p>روی هر ماه بزنید تا ریز تراکنش‌هایش را ببینید</p></div></div>
       <div className="cf-list">
         {series.map((s: any) => {
-          const open = !!openMonths[s.key]
           const items = cfDetails.get(s.key) || []
-          const cum = cfCum.get(s.key) || 0
-          return <div className={`cf-month ${open ? 'open' : ''}`} key={s.key}>
-            <button type="button" className="cf-row" onClick={() => setOpenMonths(o => ({ ...o, [s.key]: !o[s.key] }))} aria-expanded={open}>
+          return <div className="cf-month" key={s.key}>
+            <button type="button" className="cf-row" onClick={() => setCfMonthKey(s.key)} aria-haspopup="dialog">
               <span className="cf-m">{s.label}<small>{faNum(items.length)} تراکنش</small></span>
               <span className="cf-stats">
                 <span className="cf-s"><label>دریافتی</label><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(s.income)}</b></span>
@@ -834,20 +832,31 @@ function ReportsPage({ db, clientById, series, toast }: any) {
               </span>
               <span className="cf-ch"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg></span>
             </button>
-            {open && <div className="cf-detail">
-              {items.length === 0 ? <p className="cf-empty">تراکنشی در این ماه ثبت نشده است.</p> : items.map((it: any, idx: number) => (
-                <div className="cf-item" key={idx}>
-                  <span className={`cf-ic ${it.kind === 'in' ? 'in' : 'out'}`}>{it.kind === 'in' ? <IconArrowUp /> : <IconArrowDown />}</span>
-                  <div className="cf-it"><div className="t">{it.title}</div><div className="s">{it.sub} · {formatJalali(it.date, false)}</div></div>
-                  <b className="num" style={{ color: it.kind === 'in' ? 'var(--green)' : 'var(--red)' }}>{it.kind === 'in' ? '+ ' : '− '}{moneyShort(it.amount)}</b>
-                </div>
-              ))}
-              <div className="cf-foot">تجمعی تا پایان {s.label}: <b className="num" style={{ color: cum >= 0 ? 'var(--green)' : 'var(--red)' }}>{cum >= 0 ? '+ ' : '− '}{moneyShort(Math.abs(cum))}</b></div>
-            </div>}
           </div>
         })}
       </div>
     </div>
+    {(() => {
+      const slot = series.find((x: any) => x.key === cfMonthKey)
+      if (!slot) return null
+      const items = cfDetails.get(slot.key) || []
+      const cum = cfCum.get(slot.key) || 0
+      return <Modal open onClose={() => setCfMonthKey(null)} title={`جریان نقدی ${slot.label}`} subtitle="ریز تراکنش‌های این ماه، از جدیدترین به قدیمی‌ترین">
+        <div className="cfm-sum">
+          <div className="cfm-stat"><label>دریافتی</label><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(slot.income)}</b></div>
+          <div className="cfm-stat"><label>پرداختی</label><b className="num" style={{ color: 'var(--red)' }}>{moneyShort(slot.expense)}</b></div>
+          <div className="cfm-stat"><label>خالص ماه</label><b className="num" style={{ color: slot.profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{slot.profit >= 0 ? '+ ' : '− '}{moneyShort(Math.abs(slot.profit))}</b></div>
+        </div>
+        {items.length === 0 ? <p className="cf-empty">تراکنشی در این ماه ثبت نشده است.</p> : items.map((it: any, idx: number) => (
+          <div className="cf-item" key={idx}>
+            <span className={`cf-ic ${it.kind === 'in' ? 'in' : 'out'}`}>{it.kind === 'in' ? <IconArrowUp /> : <IconArrowDown />}</span>
+            <div className="cf-it"><div className="t">{it.title}</div><div className="s">{it.sub} · {formatJalali(it.date, false)}</div></div>
+            <b className="num" style={{ color: it.kind === 'in' ? 'var(--green)' : 'var(--red)' }}>{it.kind === 'in' ? '+ ' : '− '}{moneyShort(it.amount)}</b>
+          </div>
+        ))}
+        <div className="cf-foot">تجمعی تا پایان {slot.label}: <b className="num" style={{ color: cum >= 0 ? 'var(--green)' : 'var(--red)' }}>{cum >= 0 ? '+ ' : '− '}{moneyShort(Math.abs(cum))}</b></div>
+      </Modal>
+    })()}
   </>
 }
 
