@@ -438,35 +438,30 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
     </div>
     <div className="card">
       {list.length === 0 ? <Empty title="فاکتوری پیدا نشد" desc="با فیلتر دیگری امتحان کنید یا اولین فاکتور را صادر کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> صدور فاکتور</button>} /> : <>
-        <div className="table-wrap"><table><thead><tr><th>فاکتور</th><th>مشتری / پروژه</th><th>سررسید</th><th>مبلغ کل</th><th>باقیمانده</th><th>وضعیت</th><th></th></tr></thead>
-          <tbody>{list.map((inv: Invoice) => {
+        <div className="inv-list">
+          {list.map((inv: Invoice, idx: number) => {
             const st = effectiveStatus(inv); const c = clientById[inv.clientId]
-            const total = invoiceTotal(inv), paid = invoicePaid(inv), rem = invoiceRemaining(inv)
-            const pct = total > 0 ? Math.round(paid / total * 100) : 0
+            const total = invoiceTotal(inv), rem = invoiceRemaining(inv)
             const dueDiff = daysBetween(todayISO(), inv.dueDate)
-            const dueSoon = !['draft', 'cancelled', 'paid'].includes(st) && dueDiff >= 0 && dueDiff <= 3
-            const cls = [st === 'overdue' ? 'row-overdue' : '', st === 'cancelled' ? 'row-cancelled' : ''].filter(Boolean).join(' ')
-            return <tr key={inv.id} className={cls || undefined} onClick={e => { if ((e.target as HTMLElement).closest('button')) return; onView(inv.id) }}>
-              <td><span className="row-main num">{inv.number}</span><span className="row-sub">{inv.title} · {formatJalali(inv.issueDate, false)}</span></td>
-              <td><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Avatar name={c?.company || c?.name || '?'} size={30} /><div><span className="row-main">{c?.company || c?.name || '—'}</span>{inv.projectId && projById[inv.projectId] && <span className="row-sub">{projById[inv.projectId].name}</span>}</div></div></td>
-              <td className="num"><span className={st === 'overdue' ? 'due-overdue' : dueSoon ? 'due-soon' : undefined}>{formatJalali(inv.dueDate, false)}</span><span className="row-sub" style={{ color: st === 'overdue' ? 'var(--red)' : dueSoon ? '#B54708' : undefined }}>{relDayLabel(inv.dueDate)}</span></td>
-              <td><span className="row-main inv-amt num">{money(total)}</span>
-                {!['draft', 'cancelled'].includes(st) && <>
-                  <div className="inv-paybar"><div style={{ width: pct + '%', background: pct >= 100 ? 'linear-gradient(90deg,#0E7C66,#2EE6A8)' : '#F79009' }} /></div>
-                  {paid > 0 && pct < 100 && <span className="row-sub">{faNum(pct)}٪ پرداخت شده · {moneyShort(paid)}</span>}
-                </>}</td>
-              <td className="num">{st === 'paid' ? <span className="settled">تسویه</span> : rem > 0 && st !== 'draft' && st !== 'cancelled' ? <b style={{ color: 'var(--red)' }}>{moneyShort(rem)}</b> : <span style={{ color: 'var(--muted)' }}>—</span>}</td>
-              <td><Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge></td>
-              <td><div style={{ display: 'flex', gap: 5, justifyContent: 'flex-end', alignItems: 'center' }}>
-                {rem > 0 && st !== 'draft' && st !== 'cancelled' && <button className="btn btn-accent btn-sm" onClick={() => onPay(inv.id)}>ثبت پرداخت</button>}
-                {st === 'draft' && <button className="btn btn-ghost btn-sm" onClick={() => { onStatus(inv, 'sent'); toast('فاکتور ارسال شد') }}>ارسال</button>}
-                <span className="row-actions" style={{ display: 'flex', gap: 5 }}>
-                  <button className="icon-btn plain" title="مشاهده" onClick={() => onView(inv.id)}><IconEye width={18} height={18} /></button>
-                  <button className="icon-btn plain" title="ویرایش" onClick={() => onEdit(inv)}><IconEdit width={16} height={16} /></button>
-                  <button className="icon-btn plain" title="حذف" onClick={() => onDelete(inv)}><IconTrash width={16} height={16} /></button>
-                </span>
-              </div></td></tr>
-          })}</tbody></table></div>
+            let hint = '', hintCls = ''
+            if (st === 'overdue') { hint = relDayLabel(inv.dueDate); hintCls = 'hint-late' }
+            else if (dueDiff >= 0 && dueDiff <= 3 && !['draft', 'cancelled', 'paid'].includes(st)) { hint = relDayLabel(inv.dueDate); hintCls = 'hint-soon' }
+            else if (st === 'partial') { hint = 'مانده ' + moneyShort(rem); hintCls = 'hint-rem' }
+            return <button type="button" key={inv.id} className={`inv-row${st === 'overdue' ? ' is-overdue' : ''}${st === 'cancelled' ? ' is-cancelled' : ''}`} style={{ animationDelay: Math.min(idx * 25, 200) + 'ms' }} onClick={() => onView(inv.id)}>
+              <Avatar name={c?.company || c?.name || '?'} size={36} />
+              <span className="ir-main">
+                <span className="ir-title">{c?.company || c?.name || '—'}<span className="ir-num num">{inv.number}</span></span>
+                <span className="ir-sub">{inv.title}{inv.projectId && projById[inv.projectId] ? ' · ' + projById[inv.projectId].name : ''}</span>
+              </span>
+              <span className="ir-amt">
+                <span className="ir-amount num">{moneyShort(total)}</span>
+                {hint && <span className={`ir-hint ${hintCls}`}>{hint}</span>}
+              </span>
+              <Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge>
+              <svg className="ir-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m14 6-6 6 6 6" /></svg>
+            </button>
+          })}
+        </div>
         <div className="tbl-foot">
           <span>نمایش <b className="num">{faNum(list.length)}</b> فاکتور</span>
           <span className="spacer" />

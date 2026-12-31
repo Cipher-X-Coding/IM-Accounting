@@ -751,82 +751,62 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .num-inp .input{flex:1;min-width:0;text-align:center;font-variant-numeric:tabular-nums}
 .num-unit{color:var(--muted);font-weight:650;font-size:13.5px;flex:0 0 auto}
 
-/* ===== صفحه فاکتورها: خلاصه، شمارنده تب‌ها، نوار پرداخت، فوتر جمع‌ها ===== */
-.inv-sum{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:16px}
-.inv-sum .stat{padding:16px 18px;min-width:0}
-.inv-sum .stat+.stat{border-inline-start:1px solid var(--line2)}
-.inv-sum small{display:block;color:var(--muted);font-size:12.5px;font-weight:600;margin-bottom:5px}
-.inv-sum b{font-size:clamp(15px,2vw,17.5px);font-weight:700;letter-spacing:-.01em}
-.inv-sum .stat.danger small{color:var(--red)}
-.inv-sum .stat.danger b{color:var(--red)}
-@media(max-width:760px){.inv-sum{grid-template-columns:1fr 1fr}.inv-sum .stat:nth-child(3){border-inline-start:0}.inv-sum .stat:nth-child(n+3){border-top:1px solid var(--line2)}}
-.tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 6px;border-radius:999px;background:#EFF3F1;color:var(--muted);font-size:11px;font-weight:700;margin-inline-start:6px;font-variant-numeric:tabular-nums;vertical-align:1px}
-.tab.active .tab-count{background:rgba(255,255,255,.22);color:#fff}
-.tab-count.count-red{background:var(--red-bg);color:var(--red)}
-.tab.active .tab-count.count-red{background:var(--red);color:#fff}
-.inv-page td{padding:15px 14px}
-.inv-page tbody tr{cursor:pointer}
-.inv-page tr.row-overdue{background:linear-gradient(90deg,rgba(240,68,56,.055),rgba(240,68,56,.015))}
-.inv-page tr.row-overdue:hover{background:linear-gradient(90deg,rgba(240,68,56,.09),rgba(240,68,56,.03))}
-.inv-page tr.row-cancelled{opacity:.55}
-.inv-page .row-actions{opacity:0;transition:opacity .15s ease}
-.inv-page tbody tr:hover .row-actions,.inv-page tbody tr:focus-within .row-actions{opacity:1}
-@media(hover:none){.inv-page .row-actions{opacity:1}}
-.inv-amt{font-size:15px}
-.inv-paybar{width:98px;height:5px;border-radius:999px;background:#E9EFEA;overflow:hidden;margin-top:7px}
-.inv-paybar>div{height:100%;border-radius:999px;transition:width .45s cubic-bezier(.22,1,.36,1)}
-.due-overdue{color:var(--red);font-weight:700}
-.due-soon{color:#B54708;font-weight:650}
-.settled{color:var(--green);font-weight:700}
-.tbl-foot{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:13px 16px;border-top:1px solid var(--line2);background:#FBFBFA;font-size:13px;color:var(--muted)}
-.tbl-foot b{color:var(--ink)}
-.tbl-foot .spacer{flex:1}
 
-/* ===== ریسپانسیو صفحه فاکتورها ===== */
+/* ===== صفحه فاکتورها: خلاصه بالا، شمارنده تب‌ها، لیست خلاصه، فوتر ===== */
 .inv-page{width:100%;min-width:0}
 .inv-page .card{min-width:0}
 .inv-page .toolbar{row-gap:10px}
 .inv-page .searchbox{flex:1 1 180px;min-width:0}
-.inv-page .table-wrap{scrollbar-width:thin;scrollbar-color:#CBD5D0 transparent}
-.inv-page .table-wrap::-webkit-scrollbar{height:8px}
-.inv-page .table-wrap::-webkit-scrollbar-thumb{background:#CBD5D0;border-radius:999px}
-.inv-sum .stat b{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.inv-sum{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:16px}
+.inv-sum .stat{padding:16px 18px;min-width:0}
+.inv-sum .stat+.stat{border-inline-start:1px solid var(--line2)}
+.inv-sum small{display:block;color:var(--muted);font-size:12.5px;font-weight:600;margin-bottom:5px}
+.inv-sum b{font-size:clamp(15px,2vw,17.5px);font-weight:700;letter-spacing:-.01em;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.inv-sum .stat.danger small{color:var(--red)}
+.inv-sum .stat.danger b{color:var(--red)}
+.tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 6px;border-radius:999px;background:#EFF3F1;color:var(--muted);font-size:11px;font-weight:700;margin-inline-start:6px;font-variant-numeric:tabular-nums;vertical-align:1px}
+.tab.active .tab-count{background:rgba(255,255,255,.22);color:#fff}
+.tab-count.count-red{background:var(--red-bg);color:var(--red)}
+.tab.active .tab-count.count-red{background:var(--red);color:#fff}
+.inv-list{display:flex;flex-direction:column}
+.inv-row{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;background:none;border:0;border-bottom:1px solid #F0F1F0;font:inherit;color:inherit;text-align:right;cursor:pointer;transition:background .15s ease;animation:fadeUp .3s cubic-bezier(.22,1,.36,1) both}
+.inv-row:last-of-type{border-bottom:0}
+.inv-row:hover{background:#FAFBFA}
+.inv-row:active{background:#F2F7F4}
+.inv-row:focus-visible{outline:2px solid #12B76A;outline-offset:-2px}
+.inv-row.is-overdue{background:linear-gradient(90deg,rgba(240,68,56,.05),rgba(240,68,56,0))}
+.inv-row.is-overdue:hover{background:linear-gradient(90deg,rgba(240,68,56,.085),rgba(240,68,56,.02))}
+.inv-row.is-cancelled{opacity:.55}
+.ir-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ir-title{font-weight:650;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir-num{color:var(--muted);font-weight:600;font-size:12px;margin-inline-start:8px}
+.ir-sub{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir-amt{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:0 0 auto}
+.ir-amount{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.ir-hint{font-size:11.5px;font-weight:650;white-space:nowrap}
+.hint-late{color:var(--red)}
+.hint-soon{color:#B54708}
+.hint-rem{color:var(--muted)}
+.ir-chev{color:#B6C2BC;flex:0 0 auto;transition:transform .18s ease,color .18s ease}
+.inv-row:hover .ir-chev{transform:translateX(-2px);color:var(--accent2)}
+.tbl-foot{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;padding:13px 16px;border-top:1px solid var(--line2);background:#FBFBFA;font-size:13px;color:var(--muted)}
+.tbl-foot b{color:var(--ink)}
+.tbl-foot .spacer{flex:1}
 @media(max-width:1080px){
   .inv-sum{grid-template-columns:1fr 1fr}
   .inv-sum .stat:nth-child(3){border-inline-start:0}
   .inv-sum .stat:nth-child(n+3){border-top:1px solid var(--line2)}
 }
+@media(max-width:760px){
+  .inv-page .inv-sort{width:100%!important;flex-basis:100%}
+}
+@media(max-width:560px){
+  .inv-row{padding:12px 14px;gap:10px}
+  .ir-amount{font-size:14px}
+  .ir-chev{display:none}
+}
 @media(max-width:480px){
   .inv-sum .stat{padding:12px 14px}
   .inv-sum small{font-size:11.5px}
   .inv-sum b{font-size:13.5px}
-}
-@media(max-width:760px){
-  .inv-page .inv-sort{width:100%!important;flex-basis:100%}
-}
-/* حالت دسکتاپ: ستون عملیات هنگام اسکرول افقی چسبان می‌ماند */
-@media(min-width:1151px){
-  .inv-page table{border-collapse:separate;border-spacing:0}
-  .inv-page th:last-child{position:sticky;left:0;z-index:3;background:#FBFBFA}
-  .inv-page td:last-child{position:sticky;left:0;z-index:2;background:#fff;box-shadow:6px 0 8px -6px rgba(16,24,40,.16)}
-  .inv-page tr.row-overdue td:last-child{background:#FEF5F4}
-}
-/* حالت جمع‌وجور: هر ردیف یک کارت چیدمان‌شده می‌شود */
-@media(max-width:1150px){
-  .inv-page .table-wrap{overflow:visible}
-  .inv-page table,.inv-page tbody{display:block}
-  .inv-page thead{display:none}
-  .inv-page tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;row-gap:7px;padding:15px 16px;border-bottom:1px solid var(--line2);align-items:start}
-  .inv-page td{border-bottom:0;padding:0;min-width:0}
-  .inv-page td:nth-child(1){grid-column:1;grid-row:1}
-  .inv-page td:nth-child(6){grid-column:2;grid-row:1;justify-self:end}
-  .inv-page td:nth-child(2){grid-column:1/-1;grid-row:2}
-  .inv-page td:nth-child(3){grid-column:1;grid-row:3}
-  .inv-page td:nth-child(4){grid-column:2;grid-row:3;justify-self:end;text-align:left}
-  .inv-page td:nth-child(4) .inv-paybar{width:132px;margin-left:auto}
-  .inv-page td:nth-child(5){grid-column:1/-1;grid-row:4;font-size:13.5px}
-  .inv-page td:nth-child(5)::before{content:'باقیمانده: ';color:var(--muted);font-size:12.5px;font-weight:600}
-  .inv-page td:nth-child(7){grid-column:1/-1;grid-row:5}
-  .inv-page td:nth-child(7)>div{justify-content:space-between!important}
-  .inv-page .row-actions{opacity:1}
 }
