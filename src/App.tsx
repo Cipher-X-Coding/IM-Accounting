@@ -101,7 +101,8 @@ export default function App() {
   const [viewInvId, setViewInvId] = useState<string | null>(null)
   const [navCompact, setNavCompact] = useState(false)
   useEffect(() => {
-    const onScroll = () => { const y = window.scrollY; setNavCompact(prev => (y > 64 ? true : y < 24 ? false : prev)) }
+    let lastY = window.scrollY
+    const onScroll = () => { const y = window.scrollY; if (Math.abs(y - lastY) > 2) setNavCompact(true); lastY = y }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
@@ -225,7 +226,7 @@ export default function App() {
         <p style={{ color: 'var(--faint)', fontSize: 12, marginTop: 28, textAlign: 'center' }}>تراز — حسابداری مینیمال برای آژانس‌ها و کسب‌وکارهای خدماتی · همه داده‌ها فقط روی مرورگر شما ذخیره می‌شود</p>
       </main>
 
-      <nav className={`mobile-nav${navCompact ? ' compact' : ''}`}>
+      <nav className={`mobile-nav${navCompact ? ' compact' : ''}`} onClick={() => setNavCompact(false)}>
         {navItems.filter(n => ['dashboard', 'invoices', 'expenses', 'clients', 'reports'].includes(n.id)).map(n => <button key={n.id} className={view === n.id ? 'active' : ''} onClick={() => setView(n.id)}>{n.icon}<span>{n.label.replace(' و درآمدها', '')}</span></button>)}
       </nav>
 
