@@ -510,3 +510,12 @@ th{padding:9px 12px}
   .donut-insight{grid-template-columns:1fr;gap:9px;padding:12px 10px}
   .donut-insight>div+div{border-inline-start:0;border-top:1px solid #E3E8E3;padding-top:9px}
 }
+
+/* ===== فونت اعداد: ارقام فارسی با «استعداد» — متن‌ها وزیرمتن می‌مانند ===== */
+@font-face{font-family:'TarazNum';font-style:normal;font-display:swap;font-weight:400;src:url('../node_modules/@fontsource/estedad/files/estedad-arabic-400-normal.woff2') format('woff2');unicode-range:U+06F0-06F9,U+0660-0669,U+066A,U+066B,U+066C}
+@font-face{font-family:'TarazNum';font-style:normal;font-display:swap;font-weight:500;src:url('../node_modules/@fontsource/estedad/files/estedad-arabic-500-normal.woff2') format('woff2');unicode-range:U+06F0-06F9,U+0660-0669,U+066A,U+066B,U+066C}
+@font-face{font-family:'TarazNum';font-style:normal;font-display:swap;font-weight:600;src:url('../node_modules/@fontsource/estedad/files/estedad-arabic-600-normal.woff2') format('woff2');unicode-range:U+06F0-06F9,U+0660-0669,U+066A,U+066B,U+066C}
+@font-face{font-family:'TarazNum';font-style:normal;font-display:swap;font-weight:700;src:url('../node_modules/@fontsource/estedad/files/estedad-arabic-700-normal.woff2') format('woff2');unicode-range:U+06F0-06F9,U+0660-0669,U+066A,U+066B,U+066C}
+@font-face{font-family:'TarazNum';font-style:normal;font-display:swap;font-weight:800;src:url('../node_modules/@fontsource/estedad/files/estedad-arabic-800-normal.woff2') format('woff2');unicode-range:U+06F0-06F9,U+0660-0669,U+066A,U+066B,U+066C}
+@font-face{font-family:'TarazNum';font-style:normal;font-display:swap;font-weight:900;src:url('../node_modules/@fontsource/estedad/files/estedad-arabic-900-normal.woff2') format('woff2');unicode-range:U+06F0-06F9,U+0660-0669,U+066A,U+066B,U+066C}
+body{font-family:'TarazNum','Vazirmatn',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;font-variant-numeric:tabular-nums}
