@@ -1211,3 +1211,26 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .stmt-print,.stmt-print *{visibility:visible}
   .stmt-print{position:absolute;top:0;right:0;left:0;background:#fff;padding:8px}
 }
+
+/* ——— Insights: goal strip, aging tiles, breakdown rows ——— */
+.goal-strip{margin-top:18px;border-top:1px solid rgba(255,255,255,.12);padding-top:14px}
+.goal-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:#BFE9D8;font-weight:650}
+.goal-top b{color:#2EE6A8;font-size:16px}
+.goal-bar{height:9px;background:rgba(255,255,255,.14);border-radius:99px;overflow:hidden;margin-top:9px}
+.goal-fill{height:100%;width:var(--gw,0%);border-radius:99px;background:linear-gradient(90deg,#2EE6A8,#17BE84);animation:goalGrow .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes goalGrow{from{width:0}to{width:var(--gw,0%)}}
+.goal-sub{font-size:12px;color:rgba(255,255,255,.65);margin-top:8px}
+.age-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.age-tile{border-radius:14px;padding:14px 16px;border:1px solid rgba(16,24,40,.04)}
+.age-lab{font-size:12.5px;font-weight:750}
+.age-amt{font-size:19px;font-weight:800;margin-top:4px}
+.age-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+.bd-row{padding:10px 0;border-bottom:1px solid #F0F1F0}
+.bd-row:last-child{border-bottom:0}
+.bd-top{display:flex;align-items:baseline;gap:8px;min-width:0}
+.bd-name{font-weight:750;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd-sub{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.bd-bar{height:7px;background:#EEF0EE;border-radius:99px;overflow:hidden;margin-top:7px}
+.bd-bar>div{height:100%;border-radius:99px}
+.bd-nums{font-size:12px;color:var(--muted);margin-top:6px}
+@media(max-width:760px){.age-grid{grid-template-columns:1fr 1fr}.age-amt{font-size:16.5px}}

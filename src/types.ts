@@ -24,7 +24,7 @@ export interface Transfer { id: string; fromId: string; toId: string; amount: nu
 export interface Service { id: string; title: string; price: number; unit: string }
 export interface Settings {
   businessName: string; businessSub: string; phone: string; email: string; address: string
-  sheba: string; cardNumber: string; defaultTax: number; taxTitle: string; ownerName: string
+  sheba: string; cardNumber: string; defaultTax: number; taxTitle: string; monthlyGoal?: number; ownerName: string
 }
 export interface DB {
   accounts: Account[]; clients: Client[]; projects: Project[]; invoices: Invoice[]

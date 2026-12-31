@@ -359,6 +359,8 @@ function Dashboard(props: any) {
   const otherIncMonth = db.incomes.filter((i: OtherIncome) => monthKeyOf(i.date) === mk).reduce((s: number, i: OtherIncome) => s + i.amount, 0)
   const expMonthCats = (() => { const m = new Map<string, number>(); db.expenses.filter((e: Expense) => monthKeyOf(e.date) === mk).forEach((e: Expense) => m.set(e.category, (m.get(e.category) || 0) + e.amount)); return [...m.entries()].sort((a, b) => b[1] - a[1]) })()
   const profit = curIncome - curExpense
+  const goal = db.settings.monthlyGoal || 0
+  const goalPct = goal > 0 ? Math.round((curIncome / goal) * 100) : 0
   const margin = curIncome ? Math.round((profit / curIncome) * 100) : 0
   const expShare = curIncome ? Math.round((curExpense / curIncome) * 100) : 0
   const maxIE = Math.max(curIncome, curExpense, 1)
@@ -428,6 +430,11 @@ function Dashboard(props: any) {
         {curIncome > 0 && <div className="profit-track">
           <div className="seg-profit-l" style={{ width: Math.max(0, 100 - expShare) + '%' }}>{(100 - expShare) >= 14 && <span className="seg-label">سود {faNum(Math.max(0, 100 - expShare))}%</span>}</div>
           <div className="seg-exp-l" style={{ width: Math.min(100, expShare) + '%' }}>{expShare >= 14 && <span className="seg-label">هزینه {faNum(expShare)}%</span>}</div>
+        </div>}
+        {goal > 0 && <div className="goal-strip">
+          <div className="goal-top"><span>هدف درآمد {curMonthName}</span><b className="num">{faNum(goalPct)}٪</b></div>
+          <div className="goal-bar"><div className="goal-fill" style={{ '--gw': Math.min(100, goalPct) + '%' } as any} /></div>
+          <div className="goal-sub">{moneyShort(curIncome)} از {moneyShort(goal)} تومان{goalPct < 100 ? ` · ${moneyShort(Math.max(0, goal - curIncome))} مانده تا هدف` : ' · هدف محقق شد؛ آفرین!'}</div>
         </div>}
       </div>
     </section>
@@ -904,17 +911,62 @@ function ReportsPage({ db, clientById, series, toast }: any) {
     if (period === '6m') return series.some((s: any) => s.key === `${y}-${jm}`)
     return true
   }
-  const invRevenue = db.invoices.filter((i: Invoice) => i.status !== 'cancelled' && i.status !== 'draft' && inPeriod(i.issueDate)).reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0)
-  const cashIn = db.invoices.filter((i: Invoice) => i.status !== 'cancelled').reduce((s: number, i: Invoice) => s + i.payments.filter(p => inPeriod(p.date)).reduce((a: number, p: any) => a + p.amount, 0), 0)
-  const otherInc = db.incomes.filter((i: OtherIncome) => inPeriod(i.date)).reduce((s: number, i: OtherIncome) => s + i.amount, 0)
+  const nowJ = gregorianToJalali(new Date()); const nowIdx = nowJ.jy * 12 + (nowJ.jm - 1)
+  const inPrevPeriod = (iso: string) => {
+    const { jy: y, jm: m } = gregorianToJalali(parseISODate(iso)); const idx = y * 12 + (m - 1)
+    if (period === 'month') return idx === nowIdx - 1
+    if (period === 'year') return y === jy - 1
+    if (period === '6m') return idx >= nowIdx - 11 && idx <= nowIdx - 6
+    return false
+  }
+  const metricsFor = (pred: (iso: string) => boolean) => ({
+    rev: db.invoices.filter((i: Invoice) => i.status !== 'cancelled' && i.status !== 'draft' && pred(i.issueDate)).reduce((s2: number, i: Invoice) => s2 + invoiceTotal(i), 0),
+    cashIn: db.invoices.filter((i: Invoice) => i.status !== 'cancelled').reduce((s2: number, i: Invoice) => s2 + i.payments.filter(p => pred(p.date)).reduce((a: number, p: any) => a + p.amount, 0), 0),
+    otherInc: db.incomes.filter((i: OtherIncome) => pred(i.date)).reduce((s2: number, i: OtherIncome) => s2 + i.amount, 0),
+    exp: db.expenses.filter((x: Expense) => pred(x.date)).reduce((s2: number, x: Expense) => s2 + x.amount, 0),
+  })
+  const curM = metricsFor(inPeriod)
+  const prevM = metricsFor(inPrevPeriod)
+  const invRevenue = curM.rev
+  const cashIn = curM.cashIn
+  const otherInc = curM.otherInc
+
   const expByCat = useMemo(() => { const m = new Map<string, number>(); db.expenses.filter((e: Expense) => inPeriod(e.date)).forEach((e: Expense) => m.set(e.category, (m.get(e.category) || 0) + e.amount)); return [...m.entries()].sort((a, b) => b[1] - a[1]) }, [db.expenses, period])
   const totalExp = expByCat.reduce((s, c) => s + c[1], 0)
   const profitCash = cashIn + otherInc - totalExp
   const maxCat = Math.max(1, ...expByCat.map(c => c[1]))
-  const topClients = useMemo(() => {
-    const m = new Map<string, number>(); db.invoices.filter((i: Invoice) => i.status !== 'cancelled' && inPeriod(i.issueDate)).forEach((i: Invoice) => m.set(i.clientId, (m.get(i.clientId) || 0) + invoiceTotal(i)))
-    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
-  }, [db.invoices, period])
+  const byProject = useMemo(() => db.projects.map((pr: Project) => {
+    const revenue = db.invoices.filter((i: Invoice) => i.projectId === pr.id && i.status !== 'cancelled' && i.status !== 'draft' && inPeriod(i.issueDate)).reduce((s2: number, i: Invoice) => s2 + invoiceTotal(i), 0)
+    const exp = db.expenses.filter((x: Expense) => x.projectId === pr.id && inPeriod(x.date)).reduce((s2: number, x: Expense) => s2 + x.amount, 0)
+    return { id: pr.id, name: pr.name, client: clientById[pr.clientId]?.company || clientById[pr.clientId]?.name || '', revenue, exp, profit: revenue - exp }
+  }).filter(x => x.revenue > 0 || x.exp > 0).sort((a, b) => b.revenue - a.revenue), [db, period])
+  const byClient = useMemo(() => db.clients.map((c: Client) => {
+    const invsAll = db.invoices.filter((i: Invoice) => i.clientId === c.id && i.status !== 'cancelled' && i.status !== 'draft')
+    const invoiced = invsAll.filter(i => inPeriod(i.issueDate)).reduce((s2: number, i: Invoice) => s2 + invoiceTotal(i), 0)
+    const received = invsAll.reduce((s2: number, i: Invoice) => s2 + i.payments.filter(p => inPeriod(p.date)).reduce((a: number, p: any) => a + p.amount, 0), 0)
+    const remaining = invsAll.reduce((s2: number, i: Invoice) => s2 + invoiceRemaining(i), 0)
+    return { id: c.id, name: c.company || c.name, invoiced, received, remaining }
+  }).filter(x => x.invoiced > 0).sort((a, b) => b.invoiced - a.invoiced), [db, period])
+  const maxProjRev = Math.max(1, ...byProject.map(x => x.revenue))
+  const maxClientInv = Math.max(1, ...byClient.map(x => x.invoiced))
+  const aging = useMemo(() => {
+    const buckets = [
+      { id: 'w1', label: 'تا ۷ روز', hint: 'کمتر از یک هفته دیرکرد', min: 0, max: 7, color: '#DC6803', bg: '#FFFAEB' },
+      { id: 'm30', label: '۸ تا ۳۰ روز', hint: 'بین یک هفته تا یک ماه', min: 8, max: 30, color: '#B54708', bg: '#FFF4E5' },
+      { id: 'm90', label: '۳۱ تا ۹۰ روز', hint: 'بین یک تا سه ماه', min: 31, max: 90, color: '#D92D20', bg: '#FEF3F2' },
+      { id: 'over', label: 'بیش از ۹۰ روز', hint: 'دیرکرد طولانی', min: 91, max: Infinity, color: '#7A271A', bg: '#FDECEA' },
+    ]
+    const t = todayISO()
+    return buckets.map(b => {
+      const list = db.invoices.filter((i: Invoice) => {
+        if (i.status === 'cancelled' || i.status === 'draft') return false
+        if (invoiceRemaining(i) <= 0) return false
+        const od = daysBetween(i.dueDate, t); return od >= b.min && od <= b.max
+      })
+      return { ...b, count: list.length, amount: list.reduce((s2: number, i: Invoice) => s2 + invoiceRemaining(i), 0) }
+    })
+  }, [db])
+
   const acctNameOf = (id: string) => db.accounts.find((a: Account) => a.id === id)?.name || ''
   const cfDetails = useMemo(() => {
     const m = new Map<string, any[]>()
@@ -939,6 +991,36 @@ function ReportsPage({ db, clientById, series, toast }: any) {
       <div className="card kpi"><div className="label">کل هزینه‌ها</div><div className="val" style={{ color: 'var(--red)' }}><CountUp value={totalExp} format={moneyShort} /></div></div>
       <div className="card kpi"><div className="label">سود خالص نقدی</div><div className="val" style={{ color: profitCash >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profitCash} format={moneyShort} /></div><div className="foot">{cashIn + otherInc ? faNum(Math.round((profitCash / (cashIn + otherInc)) * 100)) + '% از دریافتی' : ''}</div></div>
     </div>
+    <div className="card card-pad" style={{ marginBottom: 16 }}>
+      <div className="card-head"><div><h3>مقایسه با دوره قبل</h3><p>عملکرد بازه جاری در کنار بازه معادل قبلی آن</p></div></div>
+      {period === 'all' ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>برای مقایسه دوره‌ای، یکی از بازه‌های زمانی بالا را انتخاب کنید.</p> :
+      <div className="table-wrap"><table>
+        <thead><tr><th>شاخص</th><th>دوره جاری</th><th>دوره قبل</th><th>تغییر</th></tr></thead>
+        <tbody>
+          {([
+            { label: 'درآمد فاکتورها (صدوری)', cur: curM.rev, prev: prevM.rev, goodUp: true },
+            { label: 'دریافت نقدی', cur: curM.cashIn + curM.otherInc, prev: prevM.cashIn + prevM.otherInc, goodUp: true },
+            { label: 'هزینه‌ها', cur: curM.exp, prev: prevM.exp, goodUp: false },
+            { label: 'سود خالص نقدی', cur: curM.cashIn + curM.otherInc - curM.exp, prev: prevM.cashIn + prevM.otherInc - prevM.exp, goodUp: true },
+          ] as any[]).map((r: any) => {
+            const d = r.cur - r.prev
+            const pct = r.prev !== 0 ? Math.round((d / Math.abs(r.prev)) * 100) : null
+            const good = r.goodUp ? d >= 0 : d <= 0
+            return <tr key={r.label}><td className="row-main">{r.label}</td><td className="num">{money(r.cur)}</td><td className="num" style={{ color: 'var(--muted)' }}>{money(r.prev)}</td><td className="num" style={{ color: d === 0 ? 'var(--muted)' : good ? 'var(--green)' : 'var(--red)', fontWeight: 700 }}>{d === 0 ? 'بدون تغییر' : <>{d > 0 ? '▲' : '▼'} {pct !== null ? faNum(Math.abs(pct)) + '٪' : moneyShort(Math.abs(d))}</>}</td></tr>
+          })}
+        </tbody>
+      </table></div>}
+    </div>
+    <div className="card card-pad" style={{ marginBottom: 16 }}>
+      <div className="card-head"><div><h3>بدهی‌های سررسیدگذشته</h3><p>مانده پرداخت‌نشده فاکتورها بر اساس مدت دیرکرد از سررسید</p></div></div>
+      <div className="age-grid">
+        {aging.map(b => <div className="age-tile" key={b.id} style={{ background: b.bg }}>
+          <div className="age-lab" style={{ color: b.color }}>{b.label}</div>
+          <div className="age-amt num" style={{ color: b.color }}>{moneyShort(b.amount)}</div>
+          <div className="age-sub">{b.hint} · {faNum(b.count)} فاکتور</div>
+        </div>)}
+      </div>
+    </div>
     <div className="report-grid">
       <div className="card card-pad"><div className="card-head"><div><h3>صورت سود و زیان</h3><p>خلاصه عملکرد دوره انتخاب‌شده</p></div></div>
         <div className="pl-row"><span>درآمد فروش خدمات (فاکتورها)</span><b className="num">{money(invRevenue)}</b></div>
@@ -950,11 +1032,29 @@ function ReportsPage({ db, clientById, series, toast }: any) {
       </div>
       <div className="card card-pad"><div className="card-head"><div><h3>هزینه‌ها بر اساس دسته</h3><p>بزرگ‌ترین مخارج دوره</p></div></div>
         {expByCat.length === 0 ? <Empty title="هزینه‌ای در این دوره نیست" /> : expByCat.map(([c, v]) => <div className="hbar" key={c}><span>{c}</span><div className="tr"><div style={{ width: (v / maxCat) * 100 + '%', background: catColor(c) }} /></div><b className="num" style={{ textAlign: 'left' }}>{moneyShort(v)}</b></div>)}
-        <div className="card-head" style={{ marginTop: 20 }}><div><h3>بهترین مشتریان دوره</h3><p>بر اساس مبلغ فاکتور</p></div></div>
-        {topClients.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>فاکتوری در این دوره صادر نشده است.</p> : topClients.map(([cid, amt]: any, idx: number) => { const c = clientById[cid]; return <div className="list-row" key={cid}><b style={{ color: 'var(--faint)', width: 20 }}>{faNum(idx + 1)}</b><Avatar name={c?.company || c?.name || '?'} size={32} /><div className="grow"><div className="t">{c?.company || c?.name}</div><div className="s">{c?.name}</div></div><b className="num">{moneyShort(amt)}</b></div> })}
       </div>
     </div>
-    <div className="card card-pad"><div className="card-head"><div><h3>جریان نقدی ماهانه</h3><p>روی هر ماه بزنید تا ریز تراکنش‌هایش را ببینید</p></div></div>
+        <div className="report-grid">
+      <div className="card card-pad"><div className="card-head"><div><h3>درآمد و سود به تفکیک پروژه</h3><p>درآمد صدوری منهای هزینه مستقیم پروژه در دوره جاری</p></div></div>
+        {byProject.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>در این دوره پروژه‌ای با فاکتور یا هزینه ثبت نشده است.</p> : byProject.map(x => (
+          <div className="bd-row" key={x.id}>
+            <div className="bd-top"><span className="bd-name">{x.name}</span><span className="bd-sub">{x.client}</span><b className="num" style={{ marginInlineStart: 'auto' }}>{moneyShort(x.revenue)}</b></div>
+            <div className="bd-bar"><div style={{ width: Math.max(2, Math.round(x.revenue / maxProjRev * 100)) + '%', background: 'linear-gradient(90deg,var(--accent2),#17BE84)' }} /></div>
+            <div className="bd-nums">هزینه مستقیم: <span className="num">{moneyShort(x.exp)}</span> · سود دوره: <b className="num" style={{ color: x.profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(x.profit)}</b></div>
+          </div>
+        ))}
+      </div>
+      <div className="card card-pad"><div className="card-head"><div><h3>عملکرد به تفکیک مشتری</h3><p>صدور دوره جاری، دریافتی همان دوره و مانده بدهی فعلی</p></div></div>
+        {byClient.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>در این دوره فاکتوری صادر نشده است.</p> : byClient.map(x => (
+          <div className="bd-row" key={x.id}>
+            <div className="bd-top"><span className="bd-name">{x.name}</span><b className="num" style={{ marginInlineStart: 'auto' }}>{moneyShort(x.invoiced)}</b></div>
+            <div className="bd-bar"><div style={{ width: Math.max(2, Math.round(x.invoiced / maxClientInv * 100)) + '%', background: 'linear-gradient(90deg,var(--blue),#4E8FE0)' }} /></div>
+            <div className="bd-nums">دریافتی دوره: <span className="num">{moneyShort(x.received)}</span> · مانده فعلی: <b className="num" style={{ color: x.remaining > 0 ? 'var(--red)' : 'var(--green)' }}>{x.remaining > 0 ? moneyShort(x.remaining) : 'تسویه'}</b></div>
+          </div>
+        ))}
+      </div>
+    </div>
+<div className="card card-pad"><div className="card-head"><div><h3>جریان نقدی ماهانه</h3><p>روی هر ماه بزنید تا ریز تراکنش‌هایش را ببینید</p></div></div>
       <div className="cf-list">
         {series.map((s: any) => {
           const items = cfDetails.get(s.key) || []
@@ -1042,6 +1142,7 @@ function SettingsPage({ db, setDb, toast, askConfirm }: any) {
         <div className="form-grid">
           <Field label="عنوان مالیات"><input className="input" value={s.taxTitle} onChange={e => set('taxTitle', e.target.value)} /></Field>
           <Field label="نرخ مالیات (%)" hint="روی فاکتورهای جدید"><NumField value={s.defaultTax} min={0} max={50} onChange={v => set('defaultTax', v)} /></Field>
+          <Field label="هدف درآمد ماهانه (تومان)" hint="نوار پیشرفت آن در داشبورد نمایش داده می‌شود"><NumInput value={s.monthlyGoal || 0} onChange={v => set('monthlyGoal', v)} placeholder="0" /></Field>
         </div>
         <div className="calc-box" style={{ marginTop: 14 }}><div className="r"><span>مثال روی 10 میلیون تومان</span><b>{moneyShort(10_000_000 * (s.defaultTax || 0) / 100)}</b></div><div className="r"><span>جمع با مالیات</span><b>{moneyShort(10_000_000 + 10_000_000 * (s.defaultTax || 0) / 100)}</b></div></div>
         <div className="modal-actions"><button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> ذخیره مالیات</button></div>

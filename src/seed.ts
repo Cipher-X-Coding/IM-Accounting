@@ -110,7 +110,7 @@ export function seedDB(): DB {
     settings: {
       businessName: 'استودیو پیشرو', businessSub: 'آژانس خدمات دیجیتال — طراحی، برندینگ و تبلیغات',
       phone: '021-2234 5678', email: 'hello@pishro.studio', address: 'تهران، سعادت‌آباد، خیابان سرو، ساختمان نوآوران، طبقه 3',
-      sheba: 'IR28 0120 0000 0000 1234 5678 90', cardNumber: '6104-3379-****-7214', defaultTax: 10, taxTitle: 'مالیات بر ارزش افزوده', ownerName: 'علی مرادی — مدیر مالی',
+      sheba: 'IR28 0120 0000 0000 1234 5678 90', cardNumber: '6104-3379-****-7214', defaultTax: 10, monthlyGoal: 80_000_000, taxTitle: 'مالیات بر ارزش افزوده', ownerName: 'علی مرادی — مدیر مالی',
     },
   }
 }
