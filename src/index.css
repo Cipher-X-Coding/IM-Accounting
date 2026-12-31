@@ -766,3 +766,13 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .wheel-fade{position:absolute;inset-inline:6px;height:74px;pointer-events:none;z-index:3}
 .wheel-fade-top{top:0;background:linear-gradient(180deg,#fff 8%,transparent)}
 .wheel-fade-bottom{bottom:0;background:linear-gradient(0deg,#fff 8%,transparent)}
+
+/* ===== ویرایش مستقیم + کشیدن روی عدد ===== */
+.wheel-edit{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.wheel-edit.dragging{cursor:ns-resize;border-color:#9AD6BF;box-shadow:0 0 0 3px var(--accent-light);background:#F2FAF6}
+.wheel-edit.dragging .wheel-input{color:var(--accent2)}
+.wheel-input{flex:1;min-width:0;border:0;outline:none;background:transparent;text-align:center;font:inherit;font-weight:700;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.01em;cursor:text;padding:0}
+.wheel-compact .wheel-input{font-size:13.5px}
+.wheel-unit{color:var(--muted);font-weight:650;font-size:13px;flex:0 0 auto}
+.wheel-open{display:flex;flex-direction:column;align-items:center;justify-content:center;background:none;border:0;color:var(--faint);padding:3px 2px;line-height:0;border-radius:6px;flex:0 0 auto;transition:color .15s,transform .15s}
+.wheel-open:hover{color:var(--accent2);transform:scale(1.15)}

@@ -129,7 +129,7 @@ export function Tick({ checked, onChange, label, desc }: { checked: boolean; onC
   )
 }
 
-/* ===== چرخ اعداد (به سبک درام اپل): کشیدن بالا/پایین با موس یا انگشت ===== */
+/* ===== چرخ اعداد (به سبک درام اپل): تایپ مستقیم + کشیدن عمودی + درام ===== */
 const WHEEL_ITEM = 40
 export function NumberWheel({ value, onChange, min, max, step = 1, decimals = 0, unit = '', compact, style }: {
   value: number; onChange: (v: number) => void; min: number; max: number; step?: number; decimals?: number; unit?: string; compact?: boolean; style?: React.CSSProperties
@@ -137,15 +137,21 @@ export function NumberWheel({ value, onChange, min, max, step = 1, decimals = 0,
   const [open, setOpen] = useState(false)
   const [st, setSt] = useState(0)
   const [dragging, setDragging] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState('')
   const wrapRef = useDismiss(() => setOpen(false))
   const scrollRef = useRef<HTMLDivElement>(null)
+  const editRef = useRef<HTMLDivElement>(null)
   const rafRef = useRef(0)
-  const dragRef = useRef<{ y: number; top: number; moved: boolean } | null>(null)
+  const dragRef = useRef<{ y: number; val: number; moved: boolean } | null>(null)
   const suppressRef = useRef(false)
-  const fmt = (v: number) => {
-    const base = decimals > 0 ? (Math.round(v / step) * step).toFixed(decimals).replace(/\.?0+$/, '') : String(Math.round(v))
-    return base + unit
+  const skipCommitRef = useRef(false)
+  const clampStep = (v: number) => {
+    const snapped = Math.round((v - min) / step) * step + min
+    return Math.round(Math.max(min, Math.min(max, snapped)) * 1000) / 1000
   }
+  const fmtNum = (v: number) => decimals > 0 ? (Math.round(v / step) * step).toFixed(decimals).replace(/\.?0+$/, '') : String(Math.round(v))
+  const fmt = (v: number) => fmtNum(v) + unit
   const values = useMemo(() => {
     const out: number[] = []
     for (let v = min; v <= max + 1e-9; v += step) out.push(Math.round(v * 1000) / 1000)
@@ -170,43 +176,74 @@ export function NumberWheel({ value, onChange, min, max, step = 1, decimals = 0,
     })
   }
   const scrollToIdx = (idx: number) => scrollRef.current?.scrollTo({ top: idx * WHEEL_ITEM, behavior: 'smooth' })
+  // --- کشیدن عمودی روی خود عدد: هر 6 پیکسل = یک گام ---
   const onPointerDown = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse' || !scrollRef.current) return
-    dragRef.current = { y: e.clientY, top: scrollRef.current.scrollTop, moved: false }
-    scrollRef.current.setPointerCapture(e.pointerId)
-    setDragging(true)
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    if ((e.target as HTMLElement).closest('.wheel-open')) return
+    dragRef.current = { y: e.clientY, val: value, moved: false }
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   }
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragRef.current || !scrollRef.current) return
+    if (!dragRef.current) return
     const dy = e.clientY - dragRef.current.y
-    if (Math.abs(dy) > 4) dragRef.current.moved = true
-    scrollRef.current.scrollTop = dragRef.current.top - dy
+    if (!dragRef.current.moved && Math.abs(dy) > 5) {
+      dragRef.current.moved = true
+      setDragging(true)
+      setOpen(false)
+      skipCommitRef.current = true
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    }
+    if (dragRef.current.moved) {
+      const nv = clampStep(dragRef.current.val - Math.round(dy / 6) * step)
+      if (Math.abs(nv - value) > 1e-9) onChange(nv)
+    }
   }
-  const onPointerUp = () => {
-    if (dragRef.current?.moved) { suppressRef.current = true; setTimeout(() => { suppressRef.current = false }, 120) }
-    dragRef.current = null; setDragging(false)
+  const onPointerUp = (e: React.PointerEvent) => {
+    const wasDrag = dragRef.current?.moved
+    dragRef.current = null
+    setDragging(false)
+    if (!wasDrag) {
+      // کلیک ساده: فوکوس و انتخاب متن تا مستقیم تایپ شود
+      const inp = editRef.current?.querySelector('input')
+      if (inp) { inp.focus(); inp.select() }
+    }
+    void e
+  }
+  const commitText = () => {
+    if (skipCommitRef.current) { skipCommitRef.current = false; setEditing(false); return }
+    const parsed = parseFloat(text.replace(',', '.'))
+    if (isFinite(parsed)) onChange(clampStep(parsed))
+    setEditing(false)
   }
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+    if (e.key === 'Escape') { setText(fmtNum(value)); (e.target as HTMLInputElement).blur() }
     if (e.key === 'ArrowDown') { e.preventDefault(); scrollToIdx(Math.min(values.length - 1, curIdx + 1)) }
     if (e.key === 'ArrowUp') { e.preventDefault(); scrollToIdx(Math.max(0, curIdx - 1)) }
   }
   return (
     <div className={`wheel ${compact ? 'wheel-compact' : ''}`} ref={wrapRef} style={style}>
-      <button type="button" className={`cselect-btn wheel-btn ${open ? 'open' : ''}`} onClick={() => setOpen(!open)}>
-        <span className="wheel-val">{fmt(value)}</span>
-        <span className="wheel-arrows">
+      <div ref={editRef} className={`cselect-btn wheel-btn wheel-edit ${dragging ? 'dragging' : ''} ${open ? 'open' : ''}`}
+        title="بکشید بالا/پایین برای تغییر — کلیک کنید و تایپ کنید"
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+        <input className="wheel-input" inputMode="decimal" dir="ltr"
+          value={editing ? text : fmtNum(value)}
+          onFocus={e => { setEditing(true); setText(fmtNum(value)); requestAnimationFrame(() => e.currentTarget.select()) }}
+          onChange={e => setText(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1'))}
+          onBlur={commitText} />
+        {unit && <span className="wheel-unit">{unit}</span>}
+        <button type="button" className="wheel-open" title="باز کردن چرخ اعداد" onClick={() => setOpen(!open)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" width="11" height="11"><path d="m6 15 6-6 6 6" /></svg>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" width="11" height="11"><path d="m6 9 6 6 6-6" /></svg>
-        </span>
-      </button>
+        </button>
+      </div>
       {open && (
         <div className="wheel-pop">
           <div className="wheel-hint">بکشید بالا یا پایین</div>
           <div className="wheel-frame">
             <div className="wheel-band" />
             <div ref={scrollRef} className={`wheel-scroll ${dragging ? 'dragging' : ''}`} tabIndex={0}
-              onScroll={onScrollWheel} onKeyDown={onKeyDown}
-              onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+              onScroll={onScrollWheel} onKeyDown={onKeyDown}>
               <div className="wheel-list">
                 {values.map((v, i) => {
                   const dist = (i * WHEEL_ITEM - st) / WHEEL_ITEM
