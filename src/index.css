@@ -906,3 +906,10 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
   .mobile-nav.compact{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 40%),rgba(12,19,16,.55)}
   .mobile-nav.compact button.active{background:linear-gradient(180deg,rgba(46,230,168,.28),rgba(20,184,138,.14))}
 }
+@media(max-width:760px){
+  .topbar{gap:10px}
+  .topbar .topbar-title{flex:1 1 100%;min-width:0}
+  .topbar .topbar-title .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar:not(.topbar-notitle) .searchbox{flex:1 1 auto;min-width:0;margin-inline-start:0}
+  .topbar .btn{flex:0 0 auto}
+}

@@ -193,7 +193,7 @@ export default function App() {
 
       <main className="main">
         <div className={`topbar${(view === 'invoices' || view === 'expenses' || view === 'clients') ? ' topbar-notitle' : ''}`}>
-          {view !== 'invoices' && view !== 'expenses' && view !== 'clients' && <div><h2>{VIEW_TITLES[view].t}</h2><div className="sub">{VIEW_TITLES[view].s} · <span>{formatJalali(todayISO())}</span></div></div>}
+          {view !== 'invoices' && view !== 'expenses' && view !== 'clients' && <div className="topbar-title"><h2>{VIEW_TITLES[view].t}</h2><div className="sub">{VIEW_TITLES[view].s} · <span>{formatJalali(todayISO())}</span></div></div>}
           <div className="searchbox">
             <IconSearch /><input placeholder="جستجو: مشتری، شماره فاکتور، پروژه…" value={query} onChange={e => setQuery(e.target.value)} onFocus={() => setSearchFocus(true)} onBlur={() => setTimeout(() => setSearchFocus(false), 180)} />
             {searchFocus && searchResults.length > 0 && <div className="search-results">{searchResults.map((r, i) => <button key={i} onClick={() => { r.go(); setQuery('') }}><Badge tone="gray">{r.kind}</Badge><span><span className="row-main" style={{ display: 'block', fontSize: 13.5 }}>{r.title}</span><small>{r.sub}</small></span></button>)}</div>}
