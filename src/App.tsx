@@ -128,6 +128,13 @@ export default function App() {
   const [viewInvId, setViewInvId] = useState<string | null>(null)
   const [navCompact, setNavCompact] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
+  const [deferredInstall, setDeferredInstall] = useState<any>(null)
+  useEffect(() => {
+    const h = (e: any) => { e.preventDefault(); setDeferredInstall(e) }
+    window.addEventListener('beforeinstallprompt', h)
+    return () => window.removeEventListener('beforeinstallprompt', h)
+  }, [])
+  const installApp = deferredInstall ? async () => { deferredInstall.prompt(); const { outcome } = await deferredInstall.userChoice; if (outcome === 'accepted') setDeferredInstall(null) } : undefined
   const navExpandUntilRef = useRef(0)
   const expandNav = (ms = 800) => { navExpandUntilRef.current = Date.now() + ms; setNavCompact(false) }
   useEffect(() => {
@@ -265,7 +272,7 @@ export default function App() {
           onDelete={a => { if (db.invoices.some(i => i.payments.some(p => p.accountId === a.id)) || db.expenses.some(e => e.accountId === a.id)) { toast('این حساب تراکنش دارد؛ اول تراکنش‌ها را حذف کنید', 'err'); return } askConfirm('حذف حساب', `حساب «${a.name}» حذف شود؟`, () => { setDb(d => ({ ...d, accounts: d.accounts.filter(x => x.id !== a.id) })); toast('حساب حذف شد') }) }} />}
 
         {view === 'reports' && <ReportsPage db={db} clientById={clientById} series={series} toast={toast} />}
-        {view === 'settings' && <SettingsPage db={db} setDb={setDb} toast={toast} askConfirm={askConfirm} />}
+        {view === 'settings' && <SettingsPage db={db} setDb={setDb} toast={toast} askConfirm={askConfirm} installApp={installApp} />}
 
         <p style={{ color: 'var(--faint)', fontSize: 12, marginTop: 28, textAlign: 'center' }}>تراز — حسابداری مینیمال برای آژانس‌ها و کسب‌وکارهای خدماتی · همه داده‌ها فقط روی مرورگر شما ذخیره می‌شود</p>
       </main>
@@ -502,6 +509,29 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
   const [tab, setTab] = useState<string>('all'); const [q, setQ] = useState(''); const [sort, setSort] = useState('new')
   const [period, setPeriod] = useState('all'); const [fromDate, setFromDate] = useState(''); const [toDate, setToDate] = useState('')
   const [selMode, setSelMode] = useState(false)
+  const [swipe, setSwipe] = useState<{ id: string; x: number } | null>(null)
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  const swipedRef = useRef(false)
+  const swipeHandlers = (inv: any, canPay: boolean, canDel: boolean) => ({
+    onTouchStart: (e: any) => { if (selMode || (!canPay && !canDel)) return; swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; swipedRef.current = false },
+    onTouchMove: (e: any) => {
+      if (!swipeStart.current) return
+      const dx = e.touches[0].clientX - swipeStart.current.x
+      const dy = e.touches[0].clientY - swipeStart.current.y
+      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        setSwipe({ id: inv.id, x: Math.max(-92, Math.min(92, dx)) })
+        if (Math.abs(dx) > 40) swipedRef.current = true
+      }
+    },
+    onTouchEnd: () => {
+      if (swipedRef.current && swipe && swipe.id === inv.id) {
+        if (swipe.x < -44 && canPay) onPay(inv.id)
+        else if (swipe.x > 44 && canDel) onDelete(inv)
+      }
+      swipeStart.current = null
+      setSwipe(null)
+    },
+  })
   const [selIds, setSelIds] = useState<string[]>([])
   const [groupPayOpen, setGroupPayOpen] = useState(false)
   const isSelectable = (inv: Invoice) => invoiceRemaining(inv) > 0 && !['draft', 'cancelled'].includes(effectiveStatus(inv))
@@ -590,7 +620,13 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
             if (st === 'overdue') { hint = relDayLabel(inv.dueDate); hintCls = 'hint-late' }
             else if (dueDiff >= 0 && dueDiff <= 3 && !['draft', 'cancelled', 'paid'].includes(st)) { hint = relDayLabel(inv.dueDate); hintCls = 'hint-soon' }
             else if (st === 'partial') { hint = 'مانده ' + moneyShort(rem); hintCls = 'hint-rem' }
-            return <button type="button" key={inv.id} className={`inv-row${st === 'overdue' ? ' is-overdue' : ''}${st === 'cancelled' ? ' is-cancelled' : ''}${selMode && selIds.includes(inv.id) ? ' is-picked' : ''}`} style={{ animationDelay: Math.min(idx * 25, 200) + 'ms' }} onClick={() => selMode ? togglePick(inv) : onView(inv.id)}>
+            const swipeX = swipe && swipe.id === inv.id ? swipe.x : 0
+            const canPay = st === 'sent' || st === 'partial' || st === 'overdue'
+            const canDel = st !== 'paid' && st !== 'cancelled'
+            return <div className="swipe-wrap" key={inv.id} style={{ animationDelay: Math.min(idx * 25, 200) + 'ms' }}>
+              {canPay && <span className="sw-act sw-pay">پرداخت</span>}
+              {canDel && <span className="sw-act sw-del">حذف</span>}
+              <button type="button" className={`inv-row${st === 'overdue' ? ' is-overdue' : ''}${st === 'cancelled' ? ' is-cancelled' : ''}${selMode && selIds.includes(inv.id) ? ' is-picked' : ''}`} style={swipeX ? { transform: `translateX(${swipeX}px)`, transition: 'none' } : undefined} onClick={() => { if (swipedRef.current) { swipedRef.current = false; return } selMode ? togglePick(inv) : onView(inv.id) }} {...swipeHandlers(inv, canPay, canDel)}>
               {selMode && <span className="ir-tick" style={isSelectable(inv) ? undefined : { opacity: .35, pointerEvents: 'none' }} onClick={e => e.stopPropagation()}><Tick checked={selIds.includes(inv.id)} onChange={() => togglePick(inv)} label="" /></span>}<Avatar name={c?.company || c?.name || '?'} size={36} />
               <span className="ir-main">
                 <span className="ir-title">{c?.company || c?.name || '—'}<span className="ir-num num">{inv.number}</span></span>
@@ -602,7 +638,8 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
               </span>
               <Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge>
               <svg className="ir-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m14 6-6 6 6 6" /></svg>
-            </button>
+              </button>
+            </div>
           })}
         </div>
       </>}
@@ -1097,7 +1134,7 @@ function ReportsPage({ db, clientById, series, toast }: any) {
 }
 
 /* ================= Settings ================= */
-function SettingsPage({ db, setDb, toast, askConfirm }: any) {
+function SettingsPage({ db, setDb, toast, askConfirm, installApp }: any) {
   const [s, setS] = useState(db.settings)
   const fileRef = useRef<HTMLInputElement>(null)
   const save = () => { setDb((d: DB) => ({ ...d, settings: s })); toast('تنظیمات ذخیره شد — در فاکتورها اعمال می‌شود') }
@@ -1182,6 +1219,7 @@ function SettingsPage({ db, setDb, toast, askConfirm }: any) {
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button className="btn btn-ghost" onClick={exportJSON}><IconDownload /> دانلود پشتیبان (JSON)</button>
           <button className="btn btn-ghost" onClick={() => fileRef.current?.click()}><IconUpload /> بازیابی پشتیبان</button>
+          {installApp && <button className="btn btn-ghost" onClick={installApp}><IconDownload /> نصب اپ روی دستگاه</button>}
           <input ref={fileRef} type="file" accept=".json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) importJSON(f); e.target.value = '' }} />
         </div>
         <p style={{ fontSize: 12.5, color: 'var(--muted)' }}>پیشنهاد: هفته‌ای یک بار پشتیبان بگیرید و در جای امن نگه دارید.</p>

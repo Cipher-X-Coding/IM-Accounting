@@ -1234,3 +1234,13 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .bd-bar>div{height:100%;border-radius:99px}
 .bd-nums{font-size:12px;color:var(--muted);margin-top:6px}
 @media(max-width:760px){.age-grid{grid-template-columns:1fr 1fr}.age-amt{font-size:16.5px}}
+
+/* invoice swipe actions */
+.swipe-wrap{position:relative;overflow:hidden;border-bottom:1px solid #F0F1F0;animation:fadeUp .3s cubic-bezier(.22,1,.36,1) both}
+.swipe-wrap .inv-row{position:relative;z-index:1;background:var(--card);border-bottom:0;animation:none;touch-action:pan-y;will-change:transform;transition:transform .28s cubic-bezier(.22,1,.36,1),background .15s ease}
+.swipe-wrap .inv-row:hover{background:#F9FAF8}
+.swipe-wrap .inv-row.is-overdue{background:linear-gradient(90deg,rgba(240,68,56,.05),rgba(240,68,56,0)),var(--card)}
+.swipe-wrap .inv-row.is-picked{background:#EFFAF4}
+.sw-act{position:absolute;top:0;bottom:0;width:92px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;z-index:0}
+.sw-pay{right:0;background:linear-gradient(135deg,#12B76A,#0E9F6E)}
+.sw-del{left:0;background:linear-gradient(135deg,#F04438,#D92D20)}
