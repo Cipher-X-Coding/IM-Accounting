@@ -816,13 +816,15 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
 
   const iconFor = (t: Account['type']) => typeIcon(t)
   function typeIcon(t: string) { if (t === 'cash') return <IconCash />; if (t === 'card') return <IconCard />; return <IconWallet /> }
-  return <>
+    const waves = <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M7 9.8a3.4 3.4 0 0 1 0 4.4" /><path d="M10 7.2a7 7 0 0 1 0 9.6" /><path d="M13 4.6a10.6 10.6 0 0 1 0 14.8" /></svg>
+return <>
     <div className="toolbar"><span className="acct-hint">کارت‌ها را بکشید یا روی هر کارت بزنید؛ گردش همان حساب زیرش می‌آید</span><div className="spacer" /><button className="btn btn-ghost" onClick={onTransfer}><IconSwap /> انتقال وجه</button><button className="btn btn-accent" onClick={onNew}><IconPlus /> حساب جدید</button></div>
     <div className="acct-rail" ref={railRef} onScroll={onRailScroll} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerLeave={onPointerUp} onTouchStart={() => { if (animRef.current) cancelAnimationFrame(animRef.current) }} onClickCapture={(e: any) => { if (dragRef.current.moved) { e.preventDefault(); e.stopPropagation(); dragRef.current.moved = false } }}>
       <button type="button" className={`acct-bank-card dark ${sel === 'all' ? 'sel' : ''}`} onClick={() => { setSel('all'); animateToCard(0) }}>
         <span className="acct-wm"><IconWallet /></span>
         <span className="ab-top"><span className="ab-ico"><IconWallet /></span><span className="ab-type">مجموع موجودی</span></span>
         <span className="ab-name">همه حساب‌ها</span>
+        <span className="ab-mid"><span className="bank-chip mint" aria-hidden /><span className="ab-num ab-num-txt">{faNum(ledger.length)} تراکنش ثبت‌شده</span><span className="ab-waves">{waves}</span></span>
         <span className="ab-bal num">{moneyShort(total)}</span>
         <span className="ab-foot"><span>{faNum(ledger.length)} تراکنش در همه حساب‌ها</span></span>
       </button>
@@ -831,8 +833,8 @@ function AccountsPage({ db, ledger, onNew, onEdit, onTransfer, onDelete }: any) 
           <span className="acct-wm">{iconFor(a.type)}</span>
           <span className="ab-top"><span className="ab-ico">{iconFor(a.type)}</span><span className="ab-type">{meta.label}</span>
             <span className="ab-acts" onClick={e => e.stopPropagation()}><button className="ab-act" aria-label="ویرایش حساب" onClick={() => onEdit(a)}><IconEdit width={15} height={15} /></button><button className="ab-act" aria-label="حذف حساب" onClick={() => onDelete(a)}><IconTrash width={15} height={15} /></button></span></span>
-          <span className="ab-name">{a.name}{a.last4 ? <i>•••• {a.last4}</i> : null}</span>
-          {a.type === 'bank' && <span className="bank-chip" aria-hidden />}
+          <span className="ab-name">{a.name}</span>
+          <span className="ab-mid">{a.type !== 'cash' && <span className="bank-chip" aria-hidden />}<span className="ab-num num">•••• •••• •••• {a.last4 || '••••'}</span><span className="ab-waves">{waves}</span></span>
           <span className="ab-bal num" style={bal < 0 ? { color: '#FFD9D3' } : undefined}>{moneyShort(bal)}</span>
           <span className="ab-foot"><span>موجودی اولیه: {moneyShort(a.openingBalance)}</span><span>{faNum(ledger.filter((r: any) => r.accountId === a.id).length)} تراکنش</span></span>
         </div>) })}
