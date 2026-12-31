@@ -191,3 +191,17 @@ export function jalaliMonthOffset(jy: number, jm: number): number {
   const first = parseISODate(jalaliToISO(jy, jm, 1))
   return (first.getDay() + 1) % 7 // شنبه=0 ... جمعه=6
 }
+
+/** افزودن روز به تاریخ ISO (میلادی) و برگرداندن ISO */
+export function addDaysISO(iso: string, days: number): string {
+  const d = parseISODate(iso); d.setDate(d.getDate() + days)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+/** افزودن ماه شمسی به تاریخ ISO و برگرداندن ISO (روز آخر ماه clamp می‌شود) */
+export function addMonthsISO(iso: string, months: number): string {
+  const { jy, jm, jd } = gregorianToJalali(parseISODate(iso))
+  const t = jy * 12 + (jm - 1) + months
+  const ny = Math.floor(t / 12), nm = (t % 12) + 1
+  return jalaliToISO(ny, nm, Math.min(jd, jalaliMonthDays(ny, nm)))
+}

@@ -1190,3 +1190,6 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .svc-edit{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;width:100%}
 .svc-quick{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .svc-quick .cselect{flex:1;min-width:200px}
+
+/* ——— Recurring invoice chip ——— */
+.ir-recur{font-size:10.5px;background:#EEF2FB;color:var(--blue);border-radius:99px;padding:1px 8px;font-weight:650;margin-inline-start:8px;white-space:nowrap;vertical-align:1px}

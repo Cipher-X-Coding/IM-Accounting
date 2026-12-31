@@ -3,7 +3,7 @@ import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome, Servi
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SERVICE_UNITS } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
-import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, jalaliMonthKey, JALALI_MONTHS } from './utils'
+import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, jalaliMonthKey, JALALI_MONTHS, addDaysISO, addMonthsISO } from './utils'
 import { Select, JalaliDatePicker, Tick, NumField } from './controls'
 import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
@@ -71,6 +71,23 @@ function nextInvoiceNumber(db: DB) {
   const n = db.invoices.length + 1
   return `INV-${toFaDigits(jy)}-${toFaDigits(String(n).padStart(3, '0'))}`
 }
+
+function generateDueRecurring(invoices: Invoice[]): { invoices: Invoice[]; count: number } {
+  const list = invoices.map(i => ({ ...i }))
+  const today = todayISO()
+  let count = 0
+  list.forEach(inv => {
+    if (!inv.recurring || !inv.recurNextDate || inv.status === 'draft' || inv.status === 'cancelled') return
+    while (inv.recurNextDate && inv.recurNextDate <= today) {
+      const issue = inv.recurNextDate
+      const diff = Math.max(0, daysBetween(inv.issueDate, inv.dueDate))
+      const copy: Invoice = { ...inv, id: uid(), number: nextInvoiceNumber({ invoices: list } as DB), issueDate: issue, dueDate: addDaysISO(issue, diff), status: 'sent', payments: [], createdAt: today, recurring: false, recurNextDate: undefined }
+      list.push(copy); count++
+      inv.recurNextDate = addMonthsISO(issue, 1)
+    }
+  })
+  return { invoices: list, count }
+}
 function pctChange(cur: number, prev: number): number | null {
   if (!prev) return cur > 0 ? 100 : null
   return Math.round(((cur - prev) / prev) * 100)
@@ -125,6 +142,13 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   useEffect(() => { window.scrollTo(0, 0); expandNav(1500); setMoreOpen(false) }, [view])
+  const recurRanRef = useRef(false)
+  useEffect(() => {
+    if (recurRanRef.current) return
+    recurRanRef.current = true
+    const { invoices: next, count } = generateDueRecurring(db.invoices)
+    if (count > 0) { setDb(d => ({ ...d, invoices: next })); toast(`${faNum(count)} فاکتور تکراری ماهانه به‌صورت خودکار صادر شد`) }
+  }, [])
   const [fabMenu, setFabMenu] = useState(false)
   const fabActions = [
     { label: 'فاکتور جدید', icon: <IconInvoice width={17} height={17} />, bg: '#E7F5EE', fg: '#0E7C66', fn: () => setInvModal({ mode: 'new' }) },
@@ -547,7 +571,7 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
               <Avatar name={c?.company || c?.name || '?'} size={36} />
               <span className="ir-main">
                 <span className="ir-title">{c?.company || c?.name || '—'}<span className="ir-num num">{inv.number}</span></span>
-                <span className="ir-sub">{inv.title}{inv.projectId && projById[inv.projectId] ? ' · ' + projById[inv.projectId].name : ''}</span>
+                <span className="ir-sub">{inv.title}{inv.projectId && projById[inv.projectId] ? ' · ' + projById[inv.projectId].name : ''}{inv.recurring && <span className="ir-recur">تکرار ماهانه</span>}</span>
               </span>
               <span className="ir-amt">
                 <span className="ir-amount num">{moneyShort(total)}</span>
@@ -1096,6 +1120,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
   const [taxRate, setTaxRate] = useState(inv?.taxRate ?? db.settings.defaultTax)
   const [notes, setNotes] = useState(inv?.notes || '')
   const [status, setStatus] = useState<Invoice['status']>(inv?.status || 'sent')
+  const [recurring, setRecurring] = useState(!!inv?.recurring)
   const [items, setItems] = useState(inv?.items?.length ? inv.items : [{ id: uid(), desc: '', qty: 1, rate: 0 }])
   const addFromService = () => { const sv = (db.services || []).find((x: any) => x.id === svcPick); if (!sv) return; setItems([...items, { id: uid(), desc: sv.title, qty: 1, rate: sv.price }]); setSvcPick('') }
   const sub = items.reduce((s: number, i: any) => s + i.qty * i.rate, 0)
@@ -1107,7 +1132,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
   const save = () => {
     if (!clientId) return toast('ابتدا مشتری را انتخاب کنید', 'err')
     if (!validItems.length) return toast('حداقل یک ردیف خدمت با مبلغ وارد کنید', 'err')
-    onSave({ id: inv?.id || uid(), number: number || nextInvoiceNumber(db), clientId, projectId: projectId || undefined, title: title || validItems[0].desc, items: validItems, discountPct, taxRate, status, issueDate, dueDate, notes, payments: inv?.payments || [], createdAt: inv?.createdAt || todayISO() } as Invoice)
+    onSave({ id: inv?.id || uid(), number: number || nextInvoiceNumber(db), clientId, projectId: projectId || undefined, title: title || validItems[0].desc, items: validItems, discountPct, taxRate, status, issueDate, dueDate, notes, payments: inv?.payments || [], recurring: recurring || undefined, recurNextDate: recurring ? (inv?.recurring && inv?.recurNextDate ? inv.recurNextDate : addMonthsISO(issueDate, 1)) : undefined, createdAt: inv?.createdAt || todayISO() } as Invoice)
   }
   const next = () => {
     if (step === 0 && !clientId) return toast('ابتدا مشتری را انتخاب کنید', 'err')
@@ -1190,6 +1215,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
         <Field label="شماره فاکتور" hint="خودکار ساخته شده؛ در صورت نیاز قابل تغییر است"><input className="input" value={number} onChange={e => setNumber(e.target.value)} /></Field>
         <Field label="توضیح برای مشتری"><textarea className="input" placeholder="شرایط پرداخت، نکات تحویل…" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
       </div>
+      <div style={{ marginTop: 14 }}><Tick checked={recurring} onChange={setRecurring} label="تکرار ماهانه خودکار" desc="این فاکتور هر ماه با مبلغ و شرح یکسان صادر می‌شود؛ برای توقف، تیک را از ویرایش فاکتور بردارید" /></div>
     </div>}
 
     <div className="wizard-actions">

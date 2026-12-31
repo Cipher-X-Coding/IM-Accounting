@@ -11,6 +11,7 @@ export interface Invoice {
   id: string; number: string; clientId: string; projectId?: string; title: string
   items: InvoiceItem[]; discountPct: number; taxRate: number; status: InvoiceStatus
   issueDate: string; dueDate: string; notes?: string; payments: Payment[]; createdAt: string
+  recurring?: boolean; recurNextDate?: string
 }
 export interface Expense {
   id: string; title: string; category: string; amount: number; date: string; accountId: string
