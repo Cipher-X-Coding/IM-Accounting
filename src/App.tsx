@@ -227,7 +227,7 @@ export default function App() {
       </main>
 
       <nav className={`mobile-nav${navCompact ? ' compact' : ''}`} onClick={() => setNavCompact(false)}>
-        {navItems.filter(n => ['dashboard', 'invoices', 'expenses', 'clients', 'reports'].includes(n.id)).map(n => <button key={n.id} className={view === n.id ? 'active' : ''} onClick={() => setView(n.id)}>{n.icon}<span>{n.label.replace(' و درآمدها', '')}</span></button>)}
+        {navItems.filter(n => ['dashboard', 'invoices', 'expenses', 'clients', 'reports'].includes(n.id)).map(n => <button key={n.id} className={view === n.id ? 'active' : ''} onClick={() => setView(n.id)}>{n.icon}<span className="mnav-label">{n.label.replace(' و درآمدها', '')}</span>{n.badge ? <span className="mnav-badge">{faNum(n.badge)}</span> : null}</button>)}
       </nav>
 
       {/* ---------- Modals ---------- */}

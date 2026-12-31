@@ -892,3 +892,19 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 .seg-tabs button.active{background:#fff;color:var(--ink);font-weight:800;box-shadow:0 2px 8px rgba(16,24,40,.12)}
 .seg-tabs button:active{transform:scale(.98)}
 @media(max-width:480px){.seg-tabs button{font-size:12.5px;padding:8px 4px}}
+
+/* ===== منوی موبایل: شیشه چندلایه، آیتم فعال درخشان، بج شمارنده ===== */
+@keyframes mnavIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media(max-width:760px){
+  .mobile-nav{animation:mnavIn .45s cubic-bezier(.22,1,.36,1) both;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 40%),rgba(12,19,16,.66);box-shadow:0 22px 48px -16px rgba(11,20,16,.55),inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(255,255,255,.04)}
+  .mobile-nav button{position:relative;color:#93A89C}
+  .mobile-nav button svg{width:23px;height:23px}
+  .mobile-nav button:active svg{transform:scale(.88)}
+  .mobile-nav button.active{color:#7CF2C4;background:linear-gradient(180deg,rgba(46,230,168,.26),rgba(20,184,138,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 4px 14px -6px rgba(46,230,168,.45)}
+  .mobile-nav button.active svg{transform:scale(1.08)}
+  .mobile-nav button.active .mnav-label{color:#fff;font-weight:800}
+  .mobile-nav.compact{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 40%),rgba(12,19,16,.55)}
+  .mobile-nav.compact button.active{background:linear-gradient(180deg,rgba(46,230,168,.28),rgba(20,184,138,.14))}
+  .mobile-nav.compact button .mnav-badge{max-height:none;opacity:1}
+  .mnav-badge{position:absolute;top:2px;inset-inline-end:calc(50% - 21px);min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#F04438;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(12,19,16,.85);box-shadow:0 2px 6px rgba(240,68,56,.5)}
+}
