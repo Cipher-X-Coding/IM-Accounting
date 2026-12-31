@@ -977,3 +977,25 @@ select.input.big-inp, .big-inp{font-size:15px;padding:12px 13px;font-weight:600}
 @media (prefers-reduced-motion:reduce){
   .ph-ic,.ph-word,.ph-bar,.ph-sub,.page-head::before{animation:none}
 }
+
+/* ——— Page title: per-page gradient text + periodic shine sweep ——— */
+.ph-title{
+  background-image:
+    linear-gradient(115deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%),
+    linear-gradient(to left,var(--ph) 5%,color-mix(in srgb,var(--ph) 62%,var(--ink)) 46%,var(--ink) 82%);
+  background-size:230% 100%,100% 100%;
+  background-position:130% 0,0 0;
+  background-repeat:no-repeat;
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;-webkit-text-fill-color:transparent;
+  animation:phShine 4.8s ease-in-out 1.15s infinite;
+}
+@supports not ((-webkit-background-clip:text) or (background-clip:text)){
+  .ph-title{color:var(--ink);-webkit-text-fill-color:var(--ink);background-image:none}
+}
+@keyframes phShine{
+  0%{background-position:130% 0,0 0}
+  24%{background-position:-130% 0,0 0}
+  100%{background-position:-130% 0,0 0}
+}
+@media (prefers-reduced-motion:reduce){.ph-title{animation:none}}
