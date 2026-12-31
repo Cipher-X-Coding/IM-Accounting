@@ -7,6 +7,7 @@ export function invoiceTaxAmt(inv: Invoice) { return Math.round((invoiceSubtotal
 export function invoiceTotal(inv: Invoice) { return invoiceSubtotal(inv) - invoiceDiscountAmt(inv) + invoiceTaxAmt(inv) }
 export function invoicePaid(inv: Invoice) { return inv.payments.reduce((s, p) => s + p.amount, 0) }
 export function invoiceRemaining(inv: Invoice) { return Math.max(0, invoiceTotal(inv) - invoicePaid(inv)) }
+export function invKind(inv: Invoice): 'income' | 'expense' { return inv.kind === 'expense' ? 'expense' : 'income' }
 
 /** effective status: paid / overdue derived */
 export function effectiveStatus(inv: Invoice): Invoice['status'] {
@@ -22,7 +23,7 @@ export function effectiveStatus(inv: Invoice): Invoice['status'] {
 export function accountBalance(db: DB, accountId: string): number {
   const acc = db.accounts.find(a => a.id === accountId)
   let bal = acc?.openingBalance || 0
-  db.invoices.forEach(inv => inv.payments.forEach(p => { if (p.accountId === accountId) bal += p.amount }))
+  db.invoices.forEach(inv => inv.payments.forEach(p => { if (p.accountId === accountId) bal += inv.kind === 'expense' ? -p.amount : p.amount }))
   db.expenses.forEach(e => { if (e.accountId === accountId) bal -= e.amount })
   db.incomes.forEach(i => { if (i.accountId === accountId) bal += i.amount })
   db.transfers.forEach(t => {
@@ -38,7 +39,7 @@ export function buildLedger(db: DB): LedgerRow[] {
   db.invoices.forEach(inv => {
     if (inv.status === 'cancelled') return
     const client = db.clients.find(c => c.id === inv.clientId)
-    inv.payments.forEach(p => rows.push({ id: 'pay-' + p.id, date: p.date, title: `دریافت از ${client?.company || client?.name || 'مشتری'}`, sub: `${inv.number} — ${p.method}`, amount: p.amount, kind: 'income', ref: inv.number, accountId: p.accountId }))
+    inv.payments.forEach(p => rows.push(inv.kind === 'expense' ? { id: 'pay-' + p.id, date: p.date, title: `پرداخت به ${client?.name || 'طرف حساب'}`, sub: `${inv.number} — ${p.method}`, amount: p.amount, kind: 'expense', ref: inv.number, accountId: p.accountId } : { id: 'pay-' + p.id, date: p.date, title: `دریافت از ${client?.name || 'مشتری'}`, sub: `${inv.number} — ${p.method}`, amount: p.amount, kind: 'income', ref: inv.number, accountId: p.accountId }))
   })
   db.expenses.forEach(e => rows.push({ id: 'exp-' + e.id, date: e.date, title: e.title, sub: e.category, amount: e.amount, kind: 'expense', accountId: e.accountId }))
   db.incomes.forEach(i => rows.push({ id: 'inc-' + i.id, date: i.date, title: i.title, sub: i.category, amount: i.amount, kind: 'income', accountId: i.accountId }))
@@ -53,12 +54,12 @@ export function monthlySeries(db: DB, months = 6) {
   const slots = lastNJalaliMonths(months)
   return slots.map(s => {
     let income = 0, expense = 0
-    db.invoices.forEach(inv => { if (inv.status !== 'cancelled') inv.payments.forEach(p => { if (jalaliMonthKey(p.date) === s.key) income += p.amount }) })
+    db.invoices.forEach(inv => { if (inv.status !== 'cancelled') inv.payments.forEach(p => { if (jalaliMonthKey(p.date) === s.key) { if (inv.kind === 'expense') expense += p.amount; else income += p.amount } }) })
     db.incomes.forEach(i => { if (jalaliMonthKey(i.date) === s.key) income += i.amount })
     db.expenses.forEach(e => { if (jalaliMonthKey(e.date) === s.key) expense += e.amount })
     // invoiced (accrual)
     let invoiced = 0
-    db.invoices.forEach(inv => { if (inv.status !== 'cancelled' && inv.status !== 'draft' && jalaliMonthKey(inv.issueDate) === s.key) invoiced += invoiceTotal(inv) })
+    db.invoices.forEach(inv => { if (inv.status !== 'cancelled' && inv.status !== 'draft' && inv.kind !== 'expense' && jalaliMonthKey(inv.issueDate) === s.key) invoiced += invoiceTotal(inv) })
     return { ...s, income, expense, invoiced, profit: income - expense }
   })
 }

@@ -4,14 +4,14 @@ export type AccountType = 'bank' | 'cash' | 'card' | 'wallet'
 
 export interface Account { id: string; name: string; type: AccountType; openingBalance: number; note?: string; last4?: string }
 export interface Client { id: string; name: string; company?: string; phone: string; email?: string; address?: string; notes?: string; createdAt: string }
-export interface Project { id: string; name: string; clientId: string; service: string; status: ProjectStatus; budget: number; progress: number; deadline: string; createdAt: string; description?: string }
+export interface Project { id: string; name: string; clientId: string; service: string; status: ProjectStatus; budget: number; progress: number; startDate?: string; deadline: string; createdAt: string; description?: string }
 export interface InvoiceItem { id: string; desc: string; qty: number; rate: number }
 export interface Payment { id: string; date: string; amount: number; accountId: string; method: string }
 export interface Invoice {
   id: string; number: string; clientId: string; projectId?: string; title: string
   items: InvoiceItem[]; discountPct: number; taxRate: number; status: InvoiceStatus
   issueDate: string; dueDate: string; notes?: string; payments: Payment[]; createdAt: string
-  recurring?: boolean; recurNextDate?: string
+  recurring?: boolean; recurNextDate?: string; kind?: 'income' | 'expense'
 }
 export interface Expense {
   id: string; title: string; category: string; amount: number; date: string; accountId: string

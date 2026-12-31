@@ -85,6 +85,11 @@ export function seedDB(): DB {
     exp('تعریف و تمبر و ملزومات اداری', 'اجاره و دفتر', 940_000, -22, accCash),
   ] as any
 
+  projects.forEach((p: any) => { if (!p.startDate) p.startDate = p.createdAt })
+  const demoProj = projects[1] || projects[0]
+  if (demoProj) {
+    invoices.push({ id: uid(), number: `INV-1404-${String(invoices.length + 1).padStart(3, '0')}`, clientId: demoProj.clientId, projectId: demoProj.id, title: 'هزینه برون‌سپاری تولید محتوا', kind: 'expense', items: [{ id: uid(), desc: 'تولید محتوای متنی — برون‌سپاری به فریلنسر', qty: 1, rate: 6_000_000 }], discountPct: 0, taxRate: 0, status: 'partial', issueDate: offsetISO(-20), dueDate: offsetISO(4), notes: 'پرداخت دوم بعد از تحویل نهایی محتوا', payments: [{ id: uid(), date: offsetISO(-5), amount: 2_000_000, accountId: accBank, method: 'انتقال بانکی' }], createdAt: offsetISO(-20) } as any)
+  }
   return {
     accounts: [
       { id: accBank, name: 'حساب اصلی بانک ملت', type: 'bank', openingBalance: 120_000_000, note: 'حساب شرکت — همه واریزهای بانکی', last4: '7214' },
