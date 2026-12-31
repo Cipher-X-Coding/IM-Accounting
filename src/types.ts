@@ -15,16 +15,16 @@ export interface Invoice {
 }
 export interface Expense {
   id: string; title: string; category: string; amount: number; date: string; accountId: string
-  method: string; projectId?: string; clientId?: string; recurring?: boolean; notes?: string; createdAt: string
+  method: string; projectId?: string; clientId?: string; invoiceId?: string; recurring?: boolean; notes?: string; createdAt: string
 }
 export interface OtherIncome {
-  id: string; title: string; category: string; amount: number; date: string; accountId: string; notes?: string; createdAt: string
+  id: string; title: string; category: string; amount: number; date: string; accountId: string; invoiceId?: string; notes?: string; createdAt: string
 }
 export interface Transfer { id: string; fromId: string; toId: string; amount: number; date: string; note?: string }
 export interface Service { id: string; title: string; price: number; unit: string }
 export interface Settings {
   businessName: string; businessSub: string; phone: string; email: string; address: string
-  sheba: string; cardNumber: string; defaultTax: number; taxTitle: string; monthlyGoal?: number; ownerName: string
+  sheba: string; cardNumber: string; defaultTax: number; taxTitle: string; monthlyGoal?: number; targetMargin?: number; ownerName: string
 }
 export interface DB {
   accounts: Account[]; clients: Client[]; projects: Project[]; invoices: Invoice[]

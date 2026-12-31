@@ -7,12 +7,12 @@ export function seedDB(): DB {
   const p1 = uid(), p2 = uid(), p3 = uid(), p4 = uid(), p5 = uid()
 
   const clients = [
-    { id: c1, name: 'سارا محمدی', company: 'کافه آرامش', phone: '0912 485 7321', email: 'sara@aramesh.cafe', address: 'تهران، خیابان ولیعصر، بالاتر از پارک ساعی', notes: 'مشتری ثابت — پرداخت معمولاً سر وقت، گاهی نقدی', createdAt: offsetISO(-240) },
-    { id: c2, name: 'امیر رضایی', company: 'فروشگاه اینترنتی مدیکال', phone: '0935 217 9408', email: 'amir@medicalshop.ir', address: 'تهران، سعادت‌آباد، برج تجارت', notes: 'پروژه فروشگاه اینترنتی، فاکتور مرحله‌ای', createdAt: offsetISO(-200) },
-    { id: c3, name: 'نگار کریمی', company: 'آکادمی زبان پویا', phone: '0919 632 1854', email: 'negar@puya.academy', address: 'اصفهان، مرداویج', notes: 'کمپین تبلیغاتی فصلی', createdAt: offsetISO(-170) },
-    { id: c4, name: 'شرکت دنا', company: 'شرکت دنا پرداز', phone: '021-8854 2107', email: 'finance@dnapardaz.com', address: 'تهران، میرداماد، پلاک 42', notes: 'قرارداد پشتیبانی ماهانه — پرداخت 30 روزه', createdAt: offsetISO(-320) },
-    { id: c5, name: 'لیلا حسینی', company: 'بوتیک لیلا', phone: '0903 874 2619', email: 'leila@butikleila.ir', address: 'شیراز، قصرالدشت', notes: 'هویت بصری و اینستاگرام', createdAt: offsetISO(-95) },
-    { id: c6, name: 'مهدی زمانی', company: 'رستوران ایتالیایی رما', phone: '0912 904 5573', email: 'mahdi@romafood.ir', address: 'تهران، زعفرانیه', notes: 'منوی دیجیتال و وب‌سایت رزرو', createdAt: offsetISO(-60) },
+    { id: c1, name: 'سارا محمدی', phone: '0912 485 7321', email: 'sara@aramesh.cafe', address: 'تهران، خیابان ولیعصر، بالاتر از پارک ساعی', notes: 'مشتری ثابت — پرداخت معمولاً سر وقت، گاهی نقدی', createdAt: offsetISO(-240) },
+    { id: c2, name: 'امیر رضایی', phone: '0935 217 9408', email: 'amir@medicalshop.ir', address: 'تهران، سعادت‌آباد، برج تجارت', notes: 'پروژه فروشگاه اینترنتی، فاکتور مرحله‌ای', createdAt: offsetISO(-200) },
+    { id: c3, name: 'نگار کریمی', phone: '0919 632 1854', email: 'negar@puya.academy', address: 'اصفهان، مرداویج', notes: 'کمپین تبلیغاتی فصلی', createdAt: offsetISO(-170) },
+    { id: c4, name: 'شرکت دنا', phone: '021-8854 2107', email: 'finance@dnapardaz.com', address: 'تهران، میرداماد، پلاک 42', notes: 'قرارداد پشتیبانی ماهانه — پرداخت 30 روزه', createdAt: offsetISO(-320) },
+    { id: c5, name: 'لیلا حسینی', phone: '0903 874 2619', email: 'leila@butikleila.ir', address: 'شیراز، قصرالدشت', notes: 'هویت بصری و اینستاگرام', createdAt: offsetISO(-95) },
+    { id: c6, name: 'مهدی زمانی', phone: '0912 904 5573', email: 'mahdi@romafood.ir', address: 'تهران، زعفرانیه', notes: 'منوی دیجیتال و وب‌سایت رزرو', createdAt: offsetISO(-60) },
   ]
 
   const projects = [
@@ -110,7 +110,7 @@ export function seedDB(): DB {
     settings: {
       businessName: 'استودیو پیشرو', businessSub: 'آژانس خدمات دیجیتال — طراحی، برندینگ و تبلیغات',
       phone: '021-2234 5678', email: 'hello@pishro.studio', address: 'تهران، سعادت‌آباد، خیابان سرو، ساختمان نوآوران، طبقه 3',
-      sheba: 'IR28 0120 0000 0000 1234 5678 90', cardNumber: '6104-3379-****-7214', defaultTax: 10, monthlyGoal: 80_000_000, taxTitle: 'مالیات بر ارزش افزوده', ownerName: 'علی مرادی — مدیر مالی',
+      sheba: 'IR28 0120 0000 0000 1234 5678 90', cardNumber: '6104-3379-****-7214', defaultTax: 10, monthlyGoal: 80_000_000, targetMargin: 30, taxTitle: 'مالیات بر ارزش افزوده', ownerName: 'علی مرادی — مدیر مالی',
     },
   }
 }

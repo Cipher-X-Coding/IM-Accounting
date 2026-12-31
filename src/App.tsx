@@ -3,9 +3,9 @@ import type { DB, Invoice, Expense, Client, Project, Account, OtherIncome, Servi
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, SERVICE_UNITS } from './types'
 import { seedDB } from './seed'
 import { accountBalance, buildLedger, currentMonthKey, effectiveStatus, invoicePaid, invoiceRemaining, invoiceSubtotal, invoiceTaxAmt, invoiceDiscountAmt, invoiceTotal, monthlySeries, prevMonthKey } from './calc'
-import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, jalaliMonthKey, JALALI_MONTHS, addDaysISO, addMonthsISO } from './utils'
+import { faNum, money, moneyShort, formatJalali, todayISO, offsetISO, uid, toFaDigits, initials, colorFor, relDayLabel, daysBetween, gregorianToJalali, parseISODate, jalaliToISO, jalaliMonthDays, jalaliMonthKey, lastNJalaliMonths, JALALI_MONTHS, addDaysISO, addMonthsISO } from './utils'
 import { Select, JalaliDatePicker, Tick, NumField } from './controls'
-import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
+import { Avatar, Badge, Confirm, Empty, Field, IconArrowDown, IconArrowUp, IconCard, IconCash, IconChart, IconCheck, IconClock, IconDownload, IconEdit, IconExpense, IconEye, IconGrid, IconInvoice, IconPlus, IconPrint, IconProject, IconSearch, IconSettings, IconSwap, IconTrash, IconTrend, IconUsers, IconWallet, IconX, LogoMark, Modal } from './ui'
 
 const LS_KEY = 'taraz-db-v1'
 const STATUS_META: Record<Invoice['status'], { label: string; tone: 'gray' | 'green' | 'amber' | 'red' | 'blue' | 'violet' }> = {
@@ -24,7 +24,7 @@ const TYPE_META: Record<Account['type'], { label: string; bg: string; color: str
 }
 const CAT_COLORS = ['#0E7C66', '#2E90FA', '#7A5AF8', '#F79009', '#F04438', '#12B76A', '#06AED4', '#EE46BC', '#98A2B3', '#B54708', '#175CD3']
 const catColor = (c: string) => CAT_COLORS[Math.abs([...c].reduce((a, x) => a + x.charCodeAt(0), 0)) % CAT_COLORS.length]
-type View = 'dashboard' | 'invoices' | 'expenses' | 'clients' | 'projects' | 'accounts' | 'reports' | 'settings'
+type View = 'dashboard' | 'invoices' | 'expenses' | 'clients' | 'projects' | 'accounts' | 'reports' | 'forecast' | 'settings'
 
 
 /** شمارنده متحرک اعداد KPI — از مقدار قبلی تا جدید با easing نرم */
@@ -102,6 +102,7 @@ const PAGE_HEAD: Record<View, PageHeadMeta> = {
   projects: { title: 'پروژه‌ها', sub: 'کارهای در جریان و وضعیت پیشرفت', color: '#027A48', icon: <IconProject /> },
   accounts: { title: 'حساب‌ها', sub: 'موجودی و گردش حساب‌ها', color: '#0E7C66', icon: <IconWallet /> },
   reports: { title: 'گزارش‌ها', sub: 'تصویر مالی کسب‌وکار', color: '#363F72', icon: <IconChart /> },
+  forecast: { title: 'پیش‌بینی مالی', sub: 'موجودی آینده بر اساس سررسیدها و تکرارها', color: '#0E7490', icon: <IconTrend /> },
   settings: { title: 'تنظیمات', sub: 'اطلاعات کسب‌وکار و مالیاتی', color: '#344054', icon: <IconSettings /> },
 }
 
@@ -206,9 +207,9 @@ export default function App() {
   const runSearch = (raw: string) => {
     const q = raw.trim(); if (q.length < 2) return [] as { kind: string; title: string; sub: string; go: () => void }[]
     const out: { kind: string; title: string; sub: string; go: () => void }[] = []
-    db.clients.filter(c => (c.name + c.company + c.phone).includes(q)).slice(0, 3).forEach(c => out.push({ kind: 'مشتری', title: c.company || c.name, sub: c.name, go: () => { setClientDetailId(c.id); setView('clients') } }))
+    db.clients.filter(c => (c.name + c.phone).includes(q)).slice(0, 3).forEach(c => out.push({ kind: 'مشتری', title: c.name, sub: c.phone, go: () => { setClientDetailId(c.id); setView('clients') } }))
     db.invoices.filter(i => (i.number + i.title).includes(q)).slice(0, 3).forEach(i => out.push({ kind: 'فاکتور', title: i.number, sub: i.title, go: () => setViewInvId(i.id) }))
-    db.projects.filter(p => p.name.includes(q)).slice(0, 3).forEach(p => out.push({ kind: 'پروژه', title: p.name, sub: clientById[p.clientId]?.company || '', go: () => setView('projects') }))
+    db.projects.filter(p => p.name.includes(q)).slice(0, 3).forEach(p => out.push({ kind: 'پروژه', title: p.name, sub: clientById[p.clientId]?.name || '', go: () => setView('projects') }))
     db.expenses.filter(e => e.title.includes(q)).slice(0, 3).forEach(e => out.push({ kind: 'هزینه', title: e.title, sub: e.category + ' · ' + moneyShort(e.amount), go: () => setExpModal({ mode: 'edit', exp: e }) }))
     db.incomes.filter(i => i.title.includes(q)).slice(0, 3).forEach(i => out.push({ kind: 'درآمد', title: i.title, sub: i.category + ' · ' + moneyShort(i.amount), go: () => setIncModal({ mode: 'edit', inc: i }) }))
     return out
@@ -227,6 +228,7 @@ export default function App() {
     { id: 'projects', label: 'پروژه‌ها', icon: <IconProject /> },
     { id: 'accounts', label: 'حساب‌ها', icon: <IconWallet /> },
     { id: 'reports', label: 'گزارش‌ها', icon: <IconChart /> },
+    { id: 'forecast', label: 'پیش‌بینی', icon: <IconTrend /> },
     { id: 'settings', label: 'تنظیمات', icon: <IconSettings /> },
   ]
 
@@ -272,6 +274,7 @@ export default function App() {
           onDelete={a => { if (db.invoices.some(i => i.payments.some(p => p.accountId === a.id)) || db.expenses.some(e => e.accountId === a.id)) { toast('این حساب تراکنش دارد؛ اول تراکنش‌ها را حذف کنید', 'err'); return } askConfirm('حذف حساب', `حساب «${a.name}» حذف شود؟`, () => { setDb(d => ({ ...d, accounts: d.accounts.filter(x => x.id !== a.id) })); toast('حساب حذف شد') }) }} />}
 
         {view === 'reports' && <ReportsPage db={db} clientById={clientById} series={series} toast={toast} />}
+        {view === 'forecast' && <ForecastPage db={db} clientById={clientById} />}
         {view === 'settings' && <SettingsPage db={db} setDb={setDb} toast={toast} askConfirm={askConfirm} installApp={installApp} />}
 
         <p style={{ color: 'var(--faint)', fontSize: 12, marginTop: 28, textAlign: 'center' }}>تراز — حسابداری مینیمال برای آژانس‌ها و کسب‌وکارهای خدماتی · همه داده‌ها فقط روی مرورگر شما ذخیره می‌شود</p>
@@ -286,7 +289,7 @@ export default function App() {
         </button>
       </nav>
       {moreOpen && <div className="more-sheet" role="menu">
-        {navItems.filter(n => ['projects', 'accounts', 'settings'].includes(n.id)).map(n => (
+        {navItems.filter(n => ['projects', 'accounts', 'forecast', 'settings'].includes(n.id)).map(n => (
           <button key={n.id} className={`more-item ${view === n.id ? 'active' : ''}`} onClick={() => { setView(n.id); setMoreOpen(false) }}>
             <span className="more-ic">{n.icon}</span>
             <span className="more-lb">{n.label}</span>
@@ -351,11 +354,36 @@ function Delta({ cur, prev, invert }: { cur: number; prev: number; invert?: bool
 function Dashboard(props: any) {
   const { db, series, curIncome, prevIncome, curExpense, prevExpense, outstanding, overdueAmt, overdueCount, ledger, clientById, onNewInvoice, onNewExpense, onNewClient, onTransfer, onViewInvoice, onPayInvoice, onGo, onViewClient } = props
   const [cfMode, setCfMode] = useState<'flow' | 'profit'>('flow')
-  const maxV = Math.max(1, ...series.map((s: any) => Math.max(s.income, s.expense)))
+  const [cfRange, setCfRange] = useState(6)
+  const cfSeries = useMemo(() => monthlySeries(db, cfRange), [db, cfRange])
+  const [dashPeriod, setDashPeriod] = useState<'month' | 'last' | 'q3' | 'year' | 'all'>('month')
+  const { jy: nowJy, jm: nowJm } = gregorianToJalali(new Date())
+  const mRange = (back: number) => { const idx = nowJy * 12 + (nowJm - 1) - back; const y = Math.floor(idx / 12), m = (idx % 12) + 1; return { from: jalaliToISO(y, m, 1), to: jalaliToISO(y, m, jalaliMonthDays(y, m)), y, m } }
+  const dp = (() => {
+    switch (dashPeriod) {
+      case 'last': { const c = mRange(1), p = mRange(2); return { from: c.from, to: c.to, pfrom: p.from, pto: p.to, name: `${JALALI_MONTHS[c.m - 1]} ${faNum(c.y)}`, short: 'ماه گذشته', months: 1 } }
+      case 'q3': { const x1 = mRange(2), x2 = mRange(0), x3 = mRange(5), x4 = mRange(3); return { from: x1.from, to: x2.to, pfrom: x3.from, pto: x4.to, name: '۳ ماه اخیر', short: '۳ ماه اخیر', months: 3 } }
+      case 'year': return { from: jalaliToISO(nowJy, 1, 1), to: jalaliToISO(nowJy, 12, jalaliMonthDays(nowJy, 12)), pfrom: jalaliToISO(nowJy - 1, 1, 1), pto: jalaliToISO(nowJy - 1, 12, jalaliMonthDays(nowJy - 1, 12)), name: `سال ${faNum(nowJy)}`, short: 'امسال', months: 12 }
+      case 'all': return { from: '0001-01-01', to: '9999-12-31', pfrom: '', pto: '', name: 'کل دوره', short: 'کل دوره', months: 12 }
+      default: { const c = mRange(0), p = mRange(1); return { from: c.from, to: c.to, pfrom: p.from, pto: p.to, name: `${JALALI_MONTHS[c.m - 1]} ${faNum(c.y)}`, short: 'این ماه', months: 1 } }
+    }
+  })()
+  const inRange = (d: string, f: string = dp.from, t: string = dp.to) => d >= f && d <= t
+  const sumCash = (f: string, t: string) => db.invoices.filter((i: Invoice) => i.status !== 'cancelled').reduce((s: number, i: Invoice) => s + i.payments.filter((pp: any) => pp.date >= f && pp.date <= t).reduce((a: number, pp: any) => a + pp.amount, 0), 0)
+  const fCashIn = sumCash(dp.from, dp.to)
+  const fOtherInc = db.incomes.filter((i: OtherIncome) => inRange(i.date)).reduce((s: number, i: OtherIncome) => s + i.amount, 0)
+  const fIncome = fCashIn + fOtherInc
+  const fExpense = db.expenses.filter((e: Expense) => inRange(e.date)).reduce((s: number, e: Expense) => s + e.amount, 0)
+  const fPrevIncome = dp.pfrom ? sumCash(dp.pfrom, dp.pto) + db.incomes.filter((i: OtherIncome) => i.date >= dp.pfrom && i.date <= dp.pto).reduce((s: number, i: OtherIncome) => s + i.amount, 0) : null
+  const fPrevExpense = dp.pfrom ? db.expenses.filter((e: Expense) => e.date >= dp.pfrom && e.date <= dp.pto).reduce((s: number, e: Expense) => s + e.amount, 0) : null
+  const fExpCats = (() => { const m = new Map<string, number>(); db.expenses.filter((e: Expense) => inRange(e.date)).forEach((e: Expense) => m.set(e.category, (m.get(e.category) || 0) + e.amount)); return [...m.entries()].sort((x, y) => y[1] - x[1]) })()
+  const fExpCount = db.expenses.filter((e: Expense) => inRange(e.date)).length
+  const fRecurring = db.expenses.filter((e: Expense) => e.recurring && inRange(e.date)).reduce((s: number, e: Expense) => s + e.amount, 0)
+  const maxV = Math.max(1, ...cfSeries.map((s: any) => Math.max(s.income, s.expense)))
   const cats = useMemo(() => {
-    const m = new Map<string, number>(); db.expenses.forEach((e: Expense) => m.set(e.category, (m.get(e.category) || 0) + e.amount))
+    const m = new Map<string, number>(); db.expenses.filter((e: Expense) => inRange(e.date)).forEach((e: Expense) => m.set(e.category, (m.get(e.category) || 0) + e.amount))
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
-  }, [db.expenses])
+  }, [db.expenses, dashPeriod])
   const catTotal = cats.reduce((s: number, c: any) => s + c[1], 0) || 1
   const overdue = db.invoices.filter((i: Invoice) => effectiveStatus(i) === 'overdue').sort((a: Invoice, b: Invoice) => a.dueDate.localeCompare(b.dueDate))
   const activeProjects = db.projects.filter((p: Project) => p.status === 'active')
@@ -365,21 +393,21 @@ function Dashboard(props: any) {
   const cashInMonth = db.invoices.filter((i: Invoice) => i.status !== 'cancelled').reduce((s: number, i: Invoice) => s + i.payments.filter((pp: any) => monthKeyOf(pp.date) === mk).reduce((a: number, pp: any) => a + pp.amount, 0), 0)
   const otherIncMonth = db.incomes.filter((i: OtherIncome) => monthKeyOf(i.date) === mk).reduce((s: number, i: OtherIncome) => s + i.amount, 0)
   const expMonthCats = (() => { const m = new Map<string, number>(); db.expenses.filter((e: Expense) => monthKeyOf(e.date) === mk).forEach((e: Expense) => m.set(e.category, (m.get(e.category) || 0) + e.amount)); return [...m.entries()].sort((a, b) => b[1] - a[1]) })()
-  const profit = curIncome - curExpense
+  const profit = fIncome - fExpense
   const goal = db.settings.monthlyGoal || 0
-  const goalPct = goal > 0 ? Math.round((curIncome / goal) * 100) : 0
-  const margin = curIncome ? Math.round((profit / curIncome) * 100) : 0
-  const expShare = curIncome ? Math.round((curExpense / curIncome) * 100) : 0
-  const maxIE = Math.max(curIncome, curExpense, 1)
-  const maxProfitAbs = Math.max(1, ...series.map((s: any) => Math.abs(s.profit)))
+  const goalPct = goal > 0 ? Math.round((fIncome / goal) * 100) : 0
+  const margin = fIncome ? Math.round((profit / fIncome) * 100) : 0
+  const expShare = fIncome ? Math.round((fExpense / fIncome) * 100) : 0
+  const maxIE = Math.max(fIncome, fExpense, 1)
+  const maxProfitAbs = Math.max(1, ...cfSeries.map((s: any) => Math.abs(s.profit)))
   const curMonthObj = gregorianToJalali(new Date())
   const curMonthName = `${JALALI_MONTHS[curMonthObj.jm - 1]} ${faNum(curMonthObj.jy)}`
   const ringR = 34, ringC = 2 * Math.PI * ringR
   const ringOffset = ringC * (1 - Math.max(0, Math.min(100, margin)) / 100)
   const allExpTotal = db.expenses.reduce((s: number, e: Expense) => s + e.amount, 0)
   const recurringMonth = db.expenses.filter((e: Expense) => e.recurring && monthKeyOf(e.date) === mk).reduce((s: number, e: Expense) => s + e.amount, 0)
-  const cashShare = curIncome ? Math.round((cashInMonth / curIncome) * 100) : 0
-  const topExpShare = expMonthCats[0] && curExpense ? Math.round((expMonthCats[0][1] / curExpense) * 100) : 0
+  const cashShare = fIncome ? Math.round((fCashIn / fIncome) * 100) : 0
+  const topExpShare = fExpCats[0] && fExpense ? Math.round((fExpCats[0][1] / fExpense) * 100) : 0
   const bestMonth = series.reduce((b: any, s: any) => (!b || s.profit > b.profit) ? s : b, null)
   const worstMonth = series.reduce((b: any, s: any) => (!b || s.profit < b.profit) ? s : b, null)
   // donut segments
@@ -393,36 +421,43 @@ function Dashboard(props: any) {
       <button className="qbtn" onClick={onTransfer}><span className="q-ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconSwap width={14} height={14} /></span> انتقال وجه</button>
     </div>
 
+    <div className="dash-frow">
+      <div className="cf-tabs dash-period">
+        {([['month', 'این ماه'], ['last', 'ماه گذشته'], ['q3', '۳ ماه اخیر'], ['year', 'امسال'], ['all', 'همه']] as const).map(([v, l]) => <button key={v} className={dashPeriod === v ? 'active' : ''} onClick={() => setDashPeriod(v)}>{l}</button>)}
+      </div>
+      <span className="dash-per-name">بازه: {dp.name}</span>
+    </div>
+
     <div className="kpis kpis-dash">
-      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconArrowDown /></span> درآمد این ماه</div><div className="val"><CountUp value={curIncome} format={moneyShort} /></div><div className="foot"><Delta cur={curIncome} prev={prevIncome} /> نسبت به ماه قبل</div></div>
-      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconArrowUp /></span> هزینه این ماه</div><div className="val"><CountUp value={curExpense} format={moneyShort} /></div><div className="foot"><Delta cur={curExpense} prev={prevExpense} invert /> نسبت به ماه قبل</div></div>
-      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart /></span> سود خالص این ماه</div><div className="val" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profit} format={moneyShort} /></div><div className="foot">حاشیه سود <b>{curIncome ? faNum(margin) + '%' : '—'}</b> · <Delta cur={profit} prev={prevIncome - prevExpense} /> ماه قبل</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--green-bg)', color: 'var(--green)' }}><IconArrowDown /></span> درآمد {dp.short}</div><div className="val"><CountUp value={fIncome} format={moneyShort} /></div><div className="foot">{fPrevIncome !== null ? <><Delta cur={fIncome} prev={fPrevIncome} /> نسبت به دوره قبل</> : 'کل دوره ثبت‌شده'}</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--red-bg)', color: 'var(--red)' }}><IconArrowUp /></span> هزینه {dp.short}</div><div className="val"><CountUp value={fExpense} format={moneyShort} /></div><div className="foot">{fPrevExpense !== null ? <><Delta cur={fExpense} prev={fPrevExpense} invert /> نسبت به دوره قبل</> : 'کل دوره ثبت‌شده'}</div></div>
+      <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--accent-light)', color: 'var(--accent2)' }}><IconChart /></span> سود خالص {dp.short}</div><div className="val" style={{ color: profit >= 0 ? 'var(--green)' : 'var(--red)' }}><CountUp value={profit} format={moneyShort} /></div><div className="foot">حاشیه سود <b>{fIncome ? faNum(margin) + '%' : '—'}</b>{fPrevIncome !== null && fPrevExpense !== null && <> · <Delta cur={profit} prev={fPrevIncome - fPrevExpense} /> دوره قبل</>}</div></div>
       <div className="card kpi"><div className="label"><span className="ico" style={{ background: 'var(--amber-bg)', color: 'var(--amber)' }}><IconClock /></span> قابل دریافت</div><div className="val"><CountUp value={outstanding} format={moneyShort} /></div><div className="foot">{overdueCount > 0 ? <><Badge tone="red">{faNum(overdueCount)} فاکتور سررسید گذشته</Badge></> : 'بدون بدهی سررسید گذشته ✓'}</div></div>
     </div>
 
     <section className="card hero-fin">
       <div className="hero-head">
-        <div><h3>عملکرد مالی {curMonthName}</h3><p>درآمد و هزینه ماه جاری، و سود خالص واقعی بعد از همه هزینه‌ها</p></div>
+        <div><h3>عملکرد مالی {dp.name}</h3><p>درآمد و هزینه {dp.short}، و سود خالص واقعی بعد از همه هزینه‌ها</p></div>
         <button className="btn btn-ghost btn-sm" onClick={() => onGo('reports')}><IconChart width={15} height={15} /> گزارش سود و زیان</button>
       </div>
       <div className="perf-cols">
         <div className="perf-col perf-income">
-          <div className="h-label"><span className="dot" style={{ background: '#0E7C66' }} /> درآمد این ماه <Delta cur={curIncome} prev={prevIncome} /></div>
-          <div className="h-val" style={{ color: 'var(--green)' }}><CountUp value={curIncome} format={moneyShort} /></div>
-          <div className="h-sub">دریافت از مشتریان: {money(cashInMonth)}<br />سایر درآمدها: {money(otherIncMonth)}</div>
+          <div className="h-label"><span className="dot" style={{ background: '#0E7C66' }} /> درآمد {dp.short} {fPrevIncome !== null && <Delta cur={fIncome} prev={fPrevIncome} />}</div>
+          <div className="h-val" style={{ color: 'var(--green)' }}><CountUp value={fIncome} format={moneyShort} /></div>
+          <div className="h-sub">دریافت از مشتریان: {money(fCashIn)}<br />سایر درآمدها: {money(fOtherInc)}</div>
         </div>
         <div className="perf-col perf-expense">
-          <div className="h-label"><span className="dot" style={{ background: '#F04438' }} /> هزینه این ماه <Delta cur={curExpense} prev={prevExpense} invert /></div>
-          <div className="h-val" style={{ color: 'var(--red)' }}><CountUp value={curExpense} format={moneyShort} /></div>
-          <div className="h-sub">بیشترین خرج: {expMonthCats[0] ? `${expMonthCats[0][0]} · ${moneyShort(expMonthCats[0][1])}` : '—'}<br />{faNum(db.expenses.filter((e: Expense) => monthKeyOf(e.date) === mk).length)} قلم هزینه در این ماه</div>
+          <div className="h-label"><span className="dot" style={{ background: '#F04438' }} /> هزینه {dp.short} {fPrevExpense !== null && <Delta cur={fExpense} prev={fPrevExpense} invert />}</div>
+          <div className="h-val" style={{ color: 'var(--red)' }}><CountUp value={fExpense} format={moneyShort} /></div>
+          <div className="h-sub">بیشترین خرج: {fExpCats[0] ? `${fExpCats[0][0]} · ${moneyShort(fExpCats[0][1])}` : '—'}<br />{faNum(fExpCount)} قلم هزینه در {dp.short}</div>
         </div>
       </div>
       <div className={`profit-card${profit < 0 ? ' profit-neg' : ''}`}>
         <div className="profit-main">
           <div className="profit-amount">
-            <div className="profit-label"><span className="dot" style={{ background: '#2EE6A8' }} /> سود خالص این ماه <span className="profit-delta"><Delta cur={profit} prev={prevIncome - prevExpense} /></span></div>
+            <div className="profit-label"><span className="dot" style={{ background: '#2EE6A8' }} /> سود خالص {dp.short} {fPrevIncome !== null && fPrevExpense !== null && <span className="profit-delta"><Delta cur={profit} prev={fPrevIncome - fPrevExpense} /></span>}</div>
             <div className="profit-val"><CountUp value={profit} format={moneyShort} /></div>
-            <div className="profit-sub">مانده واقعی بعد از کسر همه هزینه‌های {curMonthName}</div>
+            <div className="profit-sub">مانده واقعی بعد از کسر همه هزینه‌های {dp.name}</div>
           </div>
           <div className="profit-margin">
             <div className="pm-val">{curIncome ? faNum(margin) + '%' : '—'}</div>
@@ -438,10 +473,10 @@ function Dashboard(props: any) {
           <div className="seg-profit-l" style={{ width: Math.max(0, 100 - expShare) + '%' }}>{(100 - expShare) >= 14 && <span className="seg-label">سود {faNum(Math.max(0, 100 - expShare))}%</span>}</div>
           <div className="seg-exp-l" style={{ width: Math.min(100, expShare) + '%' }}>{expShare >= 14 && <span className="seg-label">هزینه {faNum(expShare)}%</span>}</div>
         </div>}
-        {goal > 0 && <div className="goal-strip">
+        {goal > 0 && dashPeriod === 'month' && <div className="goal-strip">
           <div className="goal-top"><span>هدف درآمد {curMonthName}</span><b className="num">{faNum(goalPct)}٪</b></div>
           <div className="goal-bar"><div className="goal-fill" style={{ '--gw': Math.min(100, goalPct) + '%' } as any} /></div>
-          <div className="goal-sub">{moneyShort(curIncome)} از {moneyShort(goal)} تومان{goalPct < 100 ? ` · ${moneyShort(Math.max(0, goal - curIncome))} مانده تا هدف` : ' · هدف محقق شد؛ آفرین!'}</div>
+          <div className="goal-sub">{moneyShort(fIncome)} از {moneyShort(goal)} تومان{goalPct < 100 ? ` · ${moneyShort(Math.max(0, goal - fIncome))} مانده تا هدف` : ' · هدف محقق شد؛ آفرین!'}</div>
         </div>}
       </div>
     </section>
@@ -449,7 +484,10 @@ function Dashboard(props: any) {
     <div className="dash-grid">
       <div className="card card-pad">
         <div className="card-head">
-          <div><h3>جریان نقدی — 6 ماه اخیر</h3><p>دریافت‌ها در برابر پرداخت‌ها (تومان) · ماه جاری پررنگ‌تر است</p></div>
+          <div><h3>جریان نقدی — {faNum(cfRange)} ماه اخیر</h3><p>دریافت‌ها در برابر پرداخت‌ها (تومان) · ماه جاری پررنگ‌تر است</p></div>
+          <div className="cf-tabs cf-range">
+            {[3, 6, 12].map(n => <button key={n} className={cfRange === n ? 'active' : ''} onClick={() => setCfRange(n)}>{faNum(n)} ماه</button>)}
+          </div>
           <div className="cf-tabs" style={{ marginInlineStart: 'auto' }}>
             <button className={cfMode === 'flow' ? 'active' : ''} onClick={() => setCfMode('flow')}>دریافت و پرداخت</button>
             <button className={cfMode === 'profit' ? 'active' : ''} onClick={() => setCfMode('profit')}>سود خالص ماه</button>
@@ -459,33 +497,33 @@ function Dashboard(props: any) {
           <div className="cf-grid"><i style={{ top: '0%' }} /><i style={{ top: '50%' }} /></div>
           {cfMode === 'flow' ? (
             <div className="cf-bars">
-              {series.map((s: any) => <div className="cf-col" key={s.key} title={`${s.label}\nدریافت: ${money(s.income)}\nپرداخت: ${money(s.expense)}\nسود ماه: ${money(s.profit)}`}>
+              {cfSeries.map((s: any) => <div className="cf-col" key={s.key} title={`${s.label}\nدریافت: ${money(s.income)}\nپرداخت: ${money(s.expense)}\nسود ماه: ${money(s.profit)}`}>
                 <div className="cf-bar" style={{ height: `${Math.max(3, (s.income / maxV) * 100)}%`, width: 17, background: 'linear-gradient(180deg,#12B76A,#0E7C66)', opacity: s.key === mk ? 1 : .78 }} />
                 <div className="cf-bar" style={{ height: `${Math.max(3, (s.expense / maxV) * 100)}%`, width: 17, background: 'linear-gradient(180deg,#F97066,#F04438)', opacity: s.key === mk ? 1 : .72 }} />
               </div>)}
             </div>
           ) : (
             <div className="cf-bars">
-              {series.map((s: any) => <div className="cf-col" key={s.key} title={`${s.label}\nسود خالص: ${money(s.profit)}\nدریافت: ${money(s.income)} · پرداخت: ${money(s.expense)}`}>
+              {cfSeries.map((s: any) => <div className="cf-col" key={s.key} title={`${s.label}\nسود خالص: ${money(s.profit)}\nدریافت: ${money(s.income)} · پرداخت: ${money(s.expense)}`}>
                 <div className="cf-bar" style={{ height: `${Math.max(4, (Math.abs(s.profit) / maxProfitAbs) * 100)}%`, width: 26, background: s.profit >= 0 ? 'linear-gradient(180deg,#12B76A,#0E7C66)' : 'linear-gradient(180deg,#F97066,#F04438)', opacity: s.key === mk ? 1 : .65 }} />
               </div>)}
             </div>
           )}
-          <div className="cf-labels">{series.map((s: any) => <span key={s.key} className={s.key === mk ? 'cur' : ''}>{s.short}</span>)}</div>
+          <div className="cf-labels">{cfSeries.map((s: any) => <span key={s.key} className={s.key === mk ? 'cur' : ''}>{s.short}</span>)}</div>
         </div>
         <div className="stat-mini cf-summary">
-          <div><small><span className="dot" style={{ background: '#0E7C66' }} /> مجموع دریافت 6 ماه</small><b>{moneyShort(series.reduce((a: number, s: any) => a + s.income, 0))}</b></div>
-          <div><small><span className="dot" style={{ background: '#F04438' }} /> مجموع پرداخت 6 ماه</small><b>{moneyShort(series.reduce((a: number, s: any) => a + s.expense, 0))}</b></div>
-          <div><small><span className="dot" style={{ background: '#111827' }} /> سود تجمعی 6 ماه</small><b style={{ color: series.reduce((a: number, s: any) => a + s.profit, 0) >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(series.reduce((a: number, s: any) => a + s.profit, 0))}</b></div>
+          <div><small><span className="dot" style={{ background: '#0E7C66' }} /> مجموع دریافت {faNum(cfRange)} ماه</small><b>{moneyShort(cfSeries.reduce((a: number, s: any) => a + s.income, 0))}</b></div>
+          <div><small><span className="dot" style={{ background: '#F04438' }} /> مجموع پرداخت {faNum(cfRange)} ماه</small><b>{moneyShort(cfSeries.reduce((a: number, s: any) => a + s.expense, 0))}</b></div>
+          <div><small><span className="dot" style={{ background: '#111827' }} /> سود تجمعی {faNum(cfRange)} ماه</small><b style={{ color: cfSeries.reduce((a: number, s: any) => a + s.profit, 0) >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(cfSeries.reduce((a: number, s: any) => a + s.profit, 0))}</b></div>
         </div>
         <div className="cf-insight">
-          <span>بهترین دریافت: <b>{series.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null)?.label}</b>{series.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null) ? ` · ${moneyShort(series.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null).income)}` : ''}</span>
-          <span>بیشترین پرداخت: <b>{series.reduce((b: any, s: any) => (!b || s.expense > b.expense) ? s : b, null)?.label}</b></span>
+          <span>بهترین دریافت: <b>{cfSeries.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null)?.label}</b>{cfSeries.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null) ? ` · ${moneyShort(cfSeries.reduce((b: any, s: any) => (!b || s.income > b.income) ? s : b, null).income)}` : ''}</span>
+          <span>بیشترین پرداخت: <b>{cfSeries.reduce((b: any, s: any) => (!b || s.expense > b.expense) ? s : b, null)?.label}</b></span>
           <button className="btn btn-ghost btn-sm" style={{ marginInlineStart: 'auto' }} onClick={() => onGo('reports')}><IconChart width={14} height={14} /> گزارش کامل</button>
         </div>
       </div>
       <div className="card card-pad">
-        <div className="card-head"><div><h3>هزینه‌ها بر اساس دسته</h3><p>کل دوره ثبت‌شده</p></div></div>
+        <div className="card-head"><div><h3>هزینه‌ها بر اساس دسته</h3><p>{dp.name}</p></div></div>
         <div className="donut-wrap">
           <svg width="132" height="132" viewBox="0 0 132 132" style={{ transform: 'rotate(-90deg)', flex: '0 0 auto' }}>
             <circle cx="66" cy="66" r={R} fill="none" stroke="#EEF0EE" strokeWidth="17" />
@@ -494,9 +532,9 @@ function Dashboard(props: any) {
           <div className="donut-legend">{segs.map((sg: any) => <div className="li" key={sg.name}><span className="dot" style={{ background: catColor(sg.name) }} />{sg.name}<b>{moneyShort(sg.amt)}</b></div>)}</div>
         </div>
         <div className="donut-insight">
-          <div><small>بیشترین هزینه کل دوره</small><b>{cats[0] ? `${cats[0][0]} · ${moneyShort(cats[0][1])}` : '—'}</b></div>
-          <div><small>هزینه تکرارشونده این ماه</small><b>{moneyShort(recurringMonth)}</b></div>
-          <div><small>میانگین هزینه ماهانه (6 ماه)</small><b>{moneyShort(allExpTotal / 6)}</b></div>
+          <div><small>بیشترین هزینه {dp.short}</small><b>{cats[0] ? `${cats[0][0]} · ${moneyShort(cats[0][1])}` : '—'}</b></div>
+          <div><small>هزینه تکرارشونده {dp.short}</small><b>{moneyShort(fRecurring)}</b></div>
+          <div><small>میانگین هزینه ماهانه</small><b>{moneyShort(Math.round(fExpense / Math.max(1, dashPeriod === 'all' ? new Set(db.expenses.map((e: Expense) => monthKeyOf(e.date))).size : dp.months)))}</b></div>
         </div>
       </div>
     </div>
@@ -571,7 +609,7 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
     if (!matchPeriod(inv, period)) return false
     const st = effectiveStatus(inv)
     if (tab !== 'all' && st !== tab) return false
-    if (q && !(inv.number + inv.title + (clientById[inv.clientId]?.name || '') + (clientById[inv.clientId]?.company || '')).includes(q)) return false
+    if (q && !(inv.number + inv.title + (clientById[inv.clientId]?.name || '')).includes(q)) return false
     return true
   })
   const list = filtered.slice().sort((a: Invoice, b: Invoice) => {
@@ -627,9 +665,9 @@ function InvoicesPage({ db, clientById, projById, onNew, onEdit, onView, onPay, 
               {canPay && <span className="sw-act sw-pay">پرداخت</span>}
               {canDel && <span className="sw-act sw-del">حذف</span>}
               <button type="button" className={`inv-row${st === 'overdue' ? ' is-overdue' : ''}${st === 'cancelled' ? ' is-cancelled' : ''}${selMode && selIds.includes(inv.id) ? ' is-picked' : ''}`} style={swipeX ? { transform: `translateX(${swipeX}px)`, transition: 'none' } : undefined} onClick={() => { if (swipedRef.current) { swipedRef.current = false; return } selMode ? togglePick(inv) : onView(inv.id) }} {...swipeHandlers(inv, canPay, canDel)}>
-              {selMode && <span className="ir-tick" style={isSelectable(inv) ? undefined : { opacity: .35, pointerEvents: 'none' }} onClick={e => e.stopPropagation()}><Tick checked={selIds.includes(inv.id)} onChange={() => togglePick(inv)} label="" /></span>}<Avatar name={c?.company || c?.name || '?'} size={36} />
+              {selMode && <span className="ir-tick" style={isSelectable(inv) ? undefined : { opacity: .35, pointerEvents: 'none' }} onClick={e => e.stopPropagation()}><Tick checked={selIds.includes(inv.id)} onChange={() => togglePick(inv)} label="" /></span>}<Avatar name={c?.name || '?'} size={36} />
               <span className="ir-main">
-                <span className="ir-title">{c?.company || c?.name || '—'}<span className="ir-num num">{inv.number}</span></span>
+                <span className="ir-title">{c?.name || '—'}<span className="ir-num num">{inv.number}</span></span>
                 <span className="ir-sub">{inv.title}{inv.projectId && projById[inv.projectId] ? ' · ' + projById[inv.projectId].name : ''}{inv.recurring && <span className="ir-recur">تکرار ماهانه</span>}</span>
               </span>
               <span className="ir-amt">
@@ -734,7 +772,7 @@ function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, on
               <span className="ex-ic" style={{ background: catColor(e.category) + '1F', color: catColor(e.category) }}>{e.category.trim().charAt(0)}</span>
               <span className="ir-main">
                 <span className="ir-title">{e.title}{e.recurring && <span className="tag" style={{ marginInlineStart: 8 }}>تکرارشونده</span>}</span>
-                <span className="ir-sub">{e.category} · {acctById[e.accountId]?.name || '—'}{e.projectId && projById[e.projectId] ? ' · ' + projById[e.projectId].name : ''}</span>
+                <span className="ir-sub">{e.category} · {acctById[e.accountId]?.name || '—'}{e.projectId && projById[e.projectId] ? ' · ' + projById[e.projectId].name : ''}{e.invoiceId ? ' · فاکتور ' + (db.invoices.find(i => i.id === e.invoiceId)?.number || '') : ''}</span>
               </span>
               <span className="ir-amt">
                 <span className="ir-amount num amt-out">− {moneyShort(e.amount)}</span>
@@ -747,7 +785,7 @@ function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, on
               <span className="ex-ic ic-in">{i.category.trim().charAt(0)}</span>
               <span className="ir-main">
                 <span className="ir-title">{i.title}</span>
-                <span className="ir-sub">{i.category} · {acctById[i.accountId]?.name || '—'}</span>
+                <span className="ir-sub">{i.category} · {acctById[i.accountId]?.name || '—'}{i.invoiceId ? ' · فاکتور ' + (db.invoices.find(x => x.id === i.invoiceId)?.number || '') : ''}</span>
               </span>
               <span className="ir-amt">
                 <span className="ir-amount num amt-in">+ {moneyShort(i.amount)}</span>
@@ -785,16 +823,16 @@ function ExpensesPage({ db, clientById, projById, ledger, acctById, onNewExp, on
 /* ================= Clients ================= */
 function ClientsPage({ db, onNew, onEdit, onDetail, onNewInvoice, toast }: any) {
   const [q, setQ] = useState('')
-  const list = db.clients.filter((c: Client) => !q || (c.name + (c.company || '') + c.phone).includes(q))
+  const list = db.clients.filter((c: Client) => !q || (c.name + c.phone).includes(q))
   const stats = (cid: string) => {
     const invs = db.invoices.filter((i: Invoice) => i.clientId === cid && i.status !== 'cancelled')
     return { invoiced: invs.reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0), paid: invs.reduce((s: number, i: Invoice) => s + invoicePaid(i), 0), owed: invs.reduce((s: number, i: Invoice) => s + invoiceRemaining(i), 0), projects: db.projects.filter((p: Project) => p.clientId === cid).length }
   }
   return <>
-    <div className="toolbar"><div className="searchbox"><IconSearch /><input placeholder="جستجوی نام، شرکت یا موبایل…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="spacer" /><span style={{ color: 'var(--muted)', fontSize: 13 }}>{faNum(list.length)} مشتری</span><button className="btn btn-accent" onClick={onNew}><IconPlus /> مشتری جدید</button></div>
+    <div className="toolbar"><div className="searchbox"><IconSearch /><input placeholder="جستجوی نام یا موبایل…" value={q} onChange={e => setQ(e.target.value)} /></div><div className="spacer" /><span style={{ color: 'var(--muted)', fontSize: 13 }}>{faNum(list.length)} مشتری</span><button className="btn btn-accent" onClick={onNew}><IconPlus /> مشتری جدید</button></div>
     {list.length === 0 ? <div className="card"><Empty title="مشتری‌ای پیدا نشد" desc="اولین مشتری آژانس را اضافه کنید." action={<button className="btn btn-accent" onClick={onNew}><IconPlus /> افزودن مشتری</button>} /></div> :
       <div className="cards-grid">{list.map((c: Client) => { const st = stats(c.id); return <article className="card client-card" key={c.id}>
-        <div className="top"><Avatar name={c.company || c.name} size={46} /><div style={{ flex: 1, minWidth: 0 }}><h4>{c.company || c.name}</h4><div className="co">{c.name} · {c.phone}</div>{c.email && <div className="co" style={{ fontSize: 12 }} dir="ltr">{c.email}</div>}</div></div>
+        <div className="top"><Avatar name={c.name} size={46} /><div style={{ flex: 1, minWidth: 0 }}><h4>{c.name}</h4><div className="co">{c.phone}</div>{c.email && <div className="co" style={{ fontSize: 12 }} dir="ltr">{c.email}</div>}</div></div>
         <div className="stat-mini"><div><small>کل صورتحساب</small><b className="num">{moneyShort(st.invoiced)}</b></div><div><small>دریافتی</small><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(st.paid)}</b></div><div><small>بدهی</small><b className="num" style={{ color: st.owed ? 'var(--red)' : 'var(--muted)' }}>{st.owed ? moneyShort(st.owed) : 'تسویه'}</b></div></div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, fontSize: 12.5, color: 'var(--muted)' }}><span>{faNum(st.projects)} پروژه · از {formatJalali(c.createdAt, false)}</span></div>
         <div style={{ display: 'flex', gap: 8, marginTop: 13 }}><button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => onDetail(c.id)}><IconEye width={15} height={15} /> پرونده مشتری</button><button className="btn btn-accent btn-sm" style={{ flex: 1 }} onClick={() => onNewInvoice(c)}><IconPlus width={15} height={15} /> فاکتور</button><button className="icon-btn" onClick={() => onEdit(c)}><IconEdit width={15} height={15} /></button></div>
@@ -813,15 +851,20 @@ function ProjectsPage({ db, clientById, onNew, onEdit, onDelete }: any) {
       <div className="cards-grid">{list.map((p: Project) => {
         const invs = db.invoices.filter((i: Invoice) => i.projectId === p.id && i.status !== 'cancelled')
         const invoiced = invs.reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0); const paid = invs.reduce((s: number, i: Invoice) => s + invoicePaid(i), 0)
+        const directExp = db.expenses.filter((e: Expense) => e.projectId === p.id || (e.invoiceId && invs.some((i: Invoice) => i.id === e.invoiceId))).reduce((s: number, e: Expense) => s + e.amount, 0)
+        const projProfit = paid - directExp
+        const projMargin = paid > 0 ? Math.round((projProfit / paid) * 100) : null
+        const marginTarget = db.settings.targetMargin || 0
+        const belowTarget = marginTarget > 0 && projMargin !== null && projMargin < marginTarget
         const c = clientById[p.clientId]; const left = Math.max(0, p.budget - invoiced)
         return <article className="card proj-card" key={p.id}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'flex-start' }}><span className="tag">{p.service}</span><Badge tone={meta[p.status].tone}>{meta[p.status].label}</Badge></div>
           <h4>{p.name}</h4>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)' }}><Avatar name={c?.company || '?'} size={26} />{c?.company || c?.name} · مهلت {formatJalali(p.deadline, false)} <span className="tag">{relDayLabel(p.deadline)}</span></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--muted)' }}><Avatar name={c?.name || '?'} size={26} />{c?.name} · مهلت {formatJalali(p.deadline, false)} <span className="tag">{relDayLabel(p.deadline)}</span></div>
           <div><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'var(--muted)', marginBottom: 6 }}><span>پیشرفت کار</span><b style={{ color: 'var(--ink)' }}>{faNum(p.progress)}%</b></div><div className="progress"><div style={{ width: p.progress + '%' }} /></div></div>
-          <div className="stat-mini" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}><div><small>بودجه پروژه</small><b className="num">{moneyShort(p.budget)}</b></div><div><small>فاکتور شده</small><b className="num">{moneyShort(invoiced)}</b></div><div><small>دریافت‌شده</small><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(paid)}</b></div></div>
+          <div className="stat-mini" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}><div><small>بودجه پروژه</small><b className="num">{moneyShort(p.budget)}</b></div><div><small>فاکتور شده</small><b className="num">{moneyShort(invoiced)}</b></div><div><small>دریافت‌شده</small><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(paid)}</b></div><div><small>سود پروژه{projMargin !== null ? ` · حاشیه ${faNum(projMargin)}٪` : ''}</small><b className="num" style={{ color: projProfit < 0 || belowTarget ? 'var(--red)' : 'var(--green)' }}>{moneyShort(projProfit)}</b></div></div>
           {p.description && <p className="proj-desc">{p.description}</p>}
-          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{faNum(invs.length)} فاکتور صادر شده · {p.budget && invoiced >= p.budget ? 'بودجه کامل صورتحساب شده است' : `مانده قابل صورتحساب از بودجه: ${moneyShort(left)}`}</div>
+          <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{faNum(invs.length)} فاکتور صادر شده · {p.budget && invoiced >= p.budget ? 'بودجه کامل صورتحساب شده است' : `مانده قابل صورتحساب از بودجه: ${moneyShort(left)}`}{belowTarget && <> · <Badge tone="red">حاشیه سود زیر هدف {faNum(marginTarget)}٪</Badge></>}</div>
           <div style={{ display: 'flex', gap: 8 }}><button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => onEdit(p)}><IconEdit width={14} height={14} /> ویرایش / پیشرفت</button><button className="icon-btn" onClick={() => onDelete(p)}><IconTrash width={15} height={15} /></button></div>
         </article> })}</div>}
   </>
@@ -938,6 +981,107 @@ return <>
 }
 
 /* ================= Reports ================= */
+
+/* ================= Forecast ================= */
+function ForecastPage({ db, clientById }: any) {
+  const today = todayISO()
+  const endOfMonthIn = (add: number) => { const { jy, jm } = gregorianToJalali(new Date()); const idx = jy * 12 + (jm - 1) + add; const y = Math.floor(idx / 12), m = (idx % 12) + 1; return jalaliToISO(y, m, jalaliMonthDays(y, m)) }
+  const [target, setTarget] = useState(() => endOfMonthIn(2))
+  const totalNow = db.accounts.reduce((s: number, ac: Account) => s + accountBalance(db, ac.id), 0)
+  const daysAhead = Math.max(0, daysBetween(today, target))
+  const pastTarget = target < today
+  const openInvs = db.invoices.filter((i: Invoice) => i.status !== 'cancelled' && i.status !== 'draft').map((i: Invoice) => ({ inv: i, rem: invoiceRemaining(i) })).filter(x => x.rem > 0)
+  const overdueIn = openInvs.filter(x => x.inv.dueDate < today)
+  const dueByTarget = openInvs.filter(x => x.inv.dueDate >= today && x.inv.dueDate <= target)
+  const dueAfter = openInvs.filter(x => x.inv.dueDate > target)
+  const recurExpected: { date: string; amount: number; number: string }[] = []
+  db.invoices.filter((i: Invoice) => i.recurring && i.status !== 'cancelled').forEach((i: Invoice) => {
+    let d = i.recurNextDate || i.dueDate; let guard = 0
+    while (d <= target && guard++ < 36) { if (d > today) recurExpected.push({ date: d, amount: invoiceTotal(i), number: i.number }); d = addMonthsISO(d, 1) }
+  })
+  const recurExpExpected: { date: string; amount: number; title: string }[] = []
+  db.expenses.filter((e: Expense) => e.recurring).forEach((e: Expense) => {
+    let d = e.date; let guard = 0
+    while (d <= target && guard++ < 36) { if (d > today) recurExpExpected.push({ date: d, amount: e.amount, title: e.title }); d = addMonthsISO(d, 1) }
+  })
+  const keys3 = new Set(lastNJalaliMonths(3).map((s: any) => s.key))
+  const avgMonthlyOut = Math.round(db.expenses.filter((e: Expense) => !e.recurring && keys3.has(jalaliMonthKey(e.date))).reduce((s: number, e: Expense) => s + e.amount, 0) / 3)
+  const events: { date: string; delta: number; label: string }[] = []
+  overdueIn.forEach(x => events.push({ date: today, delta: x.rem, label: `وصول فاکتور معوق ${x.inv.number}` }))
+  dueByTarget.forEach(x => events.push({ date: x.inv.dueDate, delta: x.rem, label: `سررسید فاکتور ${x.inv.number}` }))
+  recurExpected.forEach(r => events.push({ date: r.date, delta: r.amount, label: `فاکتور تکراری ${r.number}` }))
+  recurExpExpected.forEach(r => events.push({ date: r.date, delta: -r.amount, label: `هزینه تکراری ${r.title}` }))
+  let estRegularOut = 0
+  { const cj = gregorianToJalali(parseISODate(today)); let idx = cj.jy * 12 + (cj.jm - 1); for (let k = 0; k < 36; k++) { const y = Math.floor(idx / 12), m = (idx % 12) + 1; const end = jalaliToISO(y, m, jalaliMonthDays(y, m)); if (end > target) break; if (end > today && avgMonthlyOut > 0) { events.push({ date: end, delta: -avgMonthlyOut, label: `هزینه‌های جاری ${JALALI_MONTHS[m - 1]}` }); estRegularOut += avgMonthlyOut } idx++ } }
+  events.sort((x, y) => x.date.localeCompare(y.date))
+  let bal = totalNow, minBal = totalNow, minDate = today
+  const timeline = events.map(ev => { bal += ev.delta; if (bal < minBal) { minBal = bal; minDate = ev.date } return { ...ev, bal } })
+  const finalBal = bal
+  const sumIn = events.filter(e => e.delta > 0).reduce((s, e) => s + e.delta, 0)
+  const sumOut = -events.filter(e => e.delta < 0).reduce((s, e) => s + e.delta, 0)
+  const sumOverdue = overdueIn.reduce((s, x) => s + x.rem, 0)
+  const sumDue = dueByTarget.reduce((s, x) => s + x.rem, 0)
+  const sumRecurIn = recurExpected.reduce((s, r) => s + r.amount, 0)
+  const sumRecurOut = recurExpExpected.reduce((s, r) => s + r.amount, 0)
+  const sumAfter = dueAfter.reduce((s, x) => s + x.rem, 0)
+  const enough = finalBal >= 0 && minBal >= 0
+  const verdict = pastTarget
+    ? 'تاریخ انتخابی گذشته است؛ یک تاریخ آینده انتخاب کنید.'
+    : finalBal < 0
+      ? `تا ${formatJalali(target, false)} حدود ${moneyShort(-finalBal)} کمتر از پرداخت‌های پیش‌رو خواهید داشت؛ یا وصول مطالبات را جلو بیندازید یا هزینه‌ها را مدیریت کنید.`
+      : minBal < 0
+        ? `در نهایت موجودی مثبت می‌شود، اما حوالی ${formatJalali(minDate, false)} موجودی به ${moneyShort(minBal)} می‌رسد؛ برای این بازه نقدینگی کافی ندارید و باید دریافت‌ها را جلوتر بیاورید.`
+        : 'با فرض وصول به‌موقع مطالبات، موجودی شما تا آن تاریخ کافی است و در هیچ نقطه‌ای از مسیر حساب خالی نمی‌شود.'
+  const endOfYear = () => { const { jy } = gregorianToJalali(new Date()); return jalaliToISO(jy, 12, jalaliMonthDays(jy, 12)) }
+  const quick: [string, string][] = [['پایان همین ماه', endOfMonthIn(0)], ['یک ماه بعد', endOfMonthIn(1)], ['سه ماه بعد', endOfMonthIn(3)], ['پایان سال', endOfYear()]]
+  return <>
+    <div className="card card-pad" style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <Field label="پیش‌بینی تا چه تاریخی؟" hint={pastTarget ? 'تاریخ گذشته انتخاب شده' : `${faNum(daysAhead)} روز آینده · ${relDayLabel(target)}`}><JalaliDatePicker value={target} onChange={setTarget} /></Field>
+        <div className="fc-chips">{quick.map(([l, d]) => <button type="button" key={l} className={`chip-opt ${target === d ? 'sel' : ''}`} onClick={() => setTarget(d)}>{l}</button>)}</div>
+      </div>
+    </div>
+    <section className="fc-verdict">
+      <div className="fv-top"><span className={`fv-badge ${pastTarget ? 'fv-gray' : enough ? 'fv-ok' : 'fv-bad'}`}>{pastTarget ? 'نامشخص' : enough ? 'موجودی کافی است ✓' : 'کمبود نقدینگی ⚠'}</span><span className="fv-date">تا {formatJalali(target, false)}</span></div>
+      <div className="fv-amt" style={{ color: finalBal >= 0 ? '#2EE6A8' : '#F97066' }}>{moneyShort(finalBal)}</div>
+      <p className="fv-text">{verdict}</p>
+    </section>
+    <div className="fc-tiles">
+      <div className="card fc-tile"><div className="t-label">موجودی فعلی (همه حساب‌ها)</div><div className="t-val num">{moneyShort(totalNow)}</div></div>
+      <div className="card fc-tile"><div className="t-label">دریافت مورد انتظار تا تاریخ</div><div className="t-val num" style={{ color: 'var(--green)' }}>{moneyShort(sumIn)}</div></div>
+      <div className="card fc-tile"><div className="t-label">پرداخت مورد انتظار تا تاریخ</div><div className="t-val num" style={{ color: 'var(--red)' }}>{moneyShort(sumOut)}</div></div>
+      <div className="card fc-tile"><div className="t-label">کمینه موجودی در مسیر · {formatJalali(minDate, false)}</div><div className="t-val num" style={{ color: minBal < 0 ? 'var(--red)' : 'var(--ink)' }}>{moneyShort(minBal)}</div></div>
+    </div>
+    <div className="report-grid" style={{ marginBottom: 16 }}>
+      <div className="card card-pad"><div className="card-head"><div><h3>ریز تحلیل تا {formatJalali(target, false)}</h3><p>همه ارقام از روی سررسیدها و تکرارهای ثبت‌شده محاسبه شده‌اند</p></div></div>
+        <div className="fc-row"><span>موجودی فعلی همه حساب‌ها</span><b className="num">{moneyShort(totalNow)}</b></div>
+        <div className="fc-row"><span>＋ مطالبات معوق (همین حالا عقب‌افتاده) · {faNum(overdueIn.length)} فاکتور</span><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(sumOverdue)}</b></div>
+        <div className="fc-row"><span>＋ سررسید فاکتورها تا تاریخ انتخابی · {faNum(dueByTarget.length)} فاکتور</span><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(sumDue)}</b></div>
+        <div className="fc-row"><span>＋ فاکتورهای تکراری ماهانه مورد انتظار · {faNum(recurExpected.length)} نوبت</span><b className="num" style={{ color: 'var(--green)' }}>{moneyShort(sumRecurIn)}</b></div>
+        <div className="fc-row"><span>− هزینه‌های تکراری مورد انتظار · {faNum(recurExpExpected.length)} نوبت</span><b className="num" style={{ color: 'var(--red)' }}>{moneyShort(sumRecurOut)}</b></div>
+        <div className="fc-row"><span>− برآورد هزینه‌های جاری (میانگین ماهانه {moneyShort(avgMonthlyOut)} × ماه‌های پیش رو)</span><b className="num" style={{ color: 'var(--red)' }}>{moneyShort(estRegularOut)}</b></div>
+        <div className="fc-row total"><span>موجودی پیش‌بینی‌شده در {formatJalali(target, false)}</span><b className="num" style={{ color: finalBal >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(finalBal)}</b></div>
+        {sumAfter > 0 && <p style={{ fontSize: 12.5, color: 'var(--muted)', margin: '10px 0 0' }}>علاوه بر این، {moneyShort(sumAfter)} سررسید بعد از این تاریخ دارید ({faNum(dueAfter.length)} فاکتور) که در این محاسبه نیامده‌اند.</p>}
+      </div>
+      <div className="card card-pad"><div className="card-head"><div><h3>مطالبات تا آن تاریخ</h3><p>به ترتیب سررسید؛ قرمز یعنی گذشته و معوق است</p></div></div>
+        {[...overdueIn, ...dueByTarget].sort((x, y) => x.inv.dueDate.localeCompare(y.inv.dueDate)).length === 0
+          ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>تا این تاریخ سررسید بازی نیست.</p>
+          : [...overdueIn, ...dueByTarget].sort((x, y) => x.inv.dueDate.localeCompare(y.inv.dueDate)).map(x => (
+            <div className="fc-row" key={x.inv.id}><span><b className="num">{x.inv.number}</b> · {clientById[x.inv.clientId]?.name || '—'}<small style={{ display: 'block', color: x.inv.dueDate < today ? 'var(--red)' : 'var(--muted)', fontSize: 12 }}>سررسید {formatJalali(x.inv.dueDate, false)}{x.inv.dueDate < today ? ' · معوق' : ''}</small></span><b className="num">{moneyShort(x.rem)}</b></div>
+          ))}
+        {recurExpected.length > 0 && <><h4 style={{ margin: '14px 0 6px', fontSize: 13.5 }}>فاکتورهای تکراری در این بازه</h4>{recurExpected.map((r, i) => <div className="fc-row" key={i}><span>تکرار <b className="num">{r.number}</b><small style={{ display: 'block', color: 'var(--muted)', fontSize: 12 }}>{formatJalali(r.date, false)}</small></span><b className="num">{moneyShort(r.amount)}</b></div>)}</>}
+      </div>
+    </div>
+    <div className="card card-pad"><div className="card-head"><div><h3>جریان پیش‌بینی‌شده روزبه‌روز</h3><p>موجودی بعد از هر رویداد؛ کمینه مسیر در {formatJalali(minDate, false)} رخ می‌دهد</p></div></div>
+      {timeline.length === 0 ? <p style={{ color: 'var(--muted)', fontSize: 13 }}>در این بازه رویداد مالی پیش‌بینی‌شده‌ای نیست؛ موجودی فعلی بدون تغییر می‌ماند.</p> :
+        <div className="fc-list">{timeline.map((ev, i) => (
+          <div className="fc-row" key={i}><span>{ev.label}<small style={{ display: 'block', color: 'var(--muted)', fontSize: 12 }}>{formatJalali(ev.date, false)}</small></span><span style={{ textAlign: 'left' }}><b className="num" style={{ color: ev.delta >= 0 ? 'var(--green)' : 'var(--red)' }}>{ev.delta >= 0 ? '+' : '−'} {moneyShort(Math.abs(ev.delta))}</b><small style={{ display: 'block', color: 'var(--muted)', fontSize: 12 }}>موجودی: <span className="num" style={{ color: ev.bal < 0 ? 'var(--red)' : 'var(--ink2)', fontWeight: 700 }}>{moneyShort(ev.bal)}</span></small></span></div>
+        ))}</div>}
+      <p style={{ fontSize: 12.5, color: 'var(--muted)', margin: '12px 0 0' }}>فرض‌ها: همه مطالبات در سررسیدشان وصول می‌شوند، فاکتورها و هزینه‌های تکرارشونده ماهانه ادامه پیدا می‌کنند و هزینه‌های جاری غیرتکراری با میانگین سه ماه اخیر پیش می‌روند.</p>
+    </div>
+  </>
+}
+
 function ReportsPage({ db, clientById, series, toast }: any) {
   const [period, setPeriod] = useState<'month' | 'year' | '6m' | 'all'>('6m')
   const { jy } = gregorianToJalali(new Date())
@@ -974,16 +1118,17 @@ function ReportsPage({ db, clientById, series, toast }: any) {
   const maxCat = Math.max(1, ...expByCat.map(c => c[1]))
   const byProject = useMemo(() => db.projects.map((pr: Project) => {
     const revenue = db.invoices.filter((i: Invoice) => i.projectId === pr.id && i.status !== 'cancelled' && i.status !== 'draft' && inPeriod(i.issueDate)).reduce((s2: number, i: Invoice) => s2 + invoiceTotal(i), 0)
-    const exp = db.expenses.filter((x: Expense) => x.projectId === pr.id && inPeriod(x.date)).reduce((s2: number, x: Expense) => s2 + x.amount, 0)
-    return { id: pr.id, name: pr.name, client: clientById[pr.clientId]?.company || clientById[pr.clientId]?.name || '', revenue, exp, profit: revenue - exp }
+    const exp = db.expenses.filter((x: Expense) => (x.projectId === pr.id || (x.invoiceId && db.invoices.some((i: Invoice) => i.id === x.invoiceId && i.projectId === pr.id))) && inPeriod(x.date)).reduce((s2: number, x: Expense) => s2 + x.amount, 0)
+    return { id: pr.id, name: pr.name, client: clientById[pr.clientId]?.name || '', revenue, exp, profit: revenue - exp, margin: revenue > 0 ? Math.round(((revenue - exp) / revenue) * 100) : null }
   }).filter(x => x.revenue > 0 || x.exp > 0).sort((a, b) => b.revenue - a.revenue), [db, period])
   const byClient = useMemo(() => db.clients.map((c: Client) => {
     const invsAll = db.invoices.filter((i: Invoice) => i.clientId === c.id && i.status !== 'cancelled' && i.status !== 'draft')
     const invoiced = invsAll.filter(i => inPeriod(i.issueDate)).reduce((s2: number, i: Invoice) => s2 + invoiceTotal(i), 0)
     const received = invsAll.reduce((s2: number, i: Invoice) => s2 + i.payments.filter(p => inPeriod(p.date)).reduce((a: number, p: any) => a + p.amount, 0), 0)
     const remaining = invsAll.reduce((s2: number, i: Invoice) => s2 + invoiceRemaining(i), 0)
-    return { id: c.id, name: c.company || c.name, invoiced, received, remaining }
+    return { id: c.id, name: c.name, invoiced, received, remaining }
   }).filter(x => x.invoiced > 0).sort((a, b) => b.invoiced - a.invoiced), [db, period])
+  const marginTarget = db.settings.targetMargin || 0
   const maxProjRev = Math.max(1, ...byProject.map(x => x.revenue))
   const maxClientInv = Math.max(1, ...byClient.map(x => x.invoiced))
   const aging = useMemo(() => {
@@ -1010,7 +1155,7 @@ function ReportsPage({ db, clientById, series, toast }: any) {
     const push = (date: string, item: any) => { const k = jalaliMonthKey(date); const arr = m.get(k); if (arr) arr.push(item); else m.set(k, [item]) }
     db.invoices.filter((i: Invoice) => i.status !== 'cancelled').forEach((inv: Invoice) => {
       const c = clientById[inv.clientId]
-      inv.payments.forEach((p: any) => push(p.date, { kind: 'in', title: (c?.company || c?.name || 'مشتری'), sub: `تسویه فاکتور ${inv.number}`, date: p.date, amount: p.amount }))
+      inv.payments.forEach((p: any) => push(p.date, { kind: 'in', title: (c?.name || 'مشتری'), sub: `تسویه فاکتور ${inv.number}`, date: p.date, amount: p.amount }))
     })
     db.incomes.forEach((i: OtherIncome) => push(i.date, { kind: 'in', title: i.title, sub: i.category + (acctNameOf(i.accountId) ? ' · ' + acctNameOf(i.accountId) : ''), date: i.date, amount: i.amount }))
     db.expenses.forEach((e: Expense) => push(e.date, { kind: 'out', title: e.title, sub: e.category + (acctNameOf(e.accountId) ? ' · ' + acctNameOf(e.accountId) : ''), date: e.date, amount: e.amount }))
@@ -1077,7 +1222,7 @@ function ReportsPage({ db, clientById, series, toast }: any) {
           <div className="bd-row" key={x.id}>
             <div className="bd-top"><span className="bd-name">{x.name}</span><span className="bd-sub">{x.client}</span><b className="num" style={{ marginInlineStart: 'auto' }}>{moneyShort(x.revenue)}</b></div>
             <div className="bd-bar"><div style={{ width: Math.max(2, Math.round(x.revenue / maxProjRev * 100)) + '%', background: 'linear-gradient(90deg,var(--accent2),#17BE84)' }} /></div>
-            <div className="bd-nums">هزینه مستقیم: <span className="num">{moneyShort(x.exp)}</span> · سود دوره: <b className="num" style={{ color: x.profit >= 0 ? 'var(--green)' : 'var(--red)' }}>{moneyShort(x.profit)}</b></div>
+            <div className="bd-nums">هزینه مستقیم: <span className="num">{moneyShort(x.exp)}</span> · سود دوره: <b className="num" style={{ color: x.profit < 0 || (marginTarget > 0 && x.margin !== null && x.margin < marginTarget) ? 'var(--red)' : 'var(--green)' }}>{moneyShort(x.profit)}</b>{x.margin !== null && <> · حاشیه سود: <b className="num" style={{ color: marginTarget > 0 && x.margin < marginTarget ? 'var(--red)' : 'var(--ink2)' }}>{faNum(x.margin)}٪</b>{marginTarget > 0 && x.margin < marginTarget && <span className="bd-low"> · زیر هدف {faNum(marginTarget)}٪</span>}</>}</div>
           </div>
         ))}
       </div>
@@ -1180,6 +1325,7 @@ function SettingsPage({ db, setDb, toast, askConfirm, installApp }: any) {
           <Field label="عنوان مالیات"><input className="input" value={s.taxTitle} onChange={e => set('taxTitle', e.target.value)} /></Field>
           <Field label="نرخ مالیات (%)" hint="روی فاکتورهای جدید"><NumField value={s.defaultTax} min={0} max={50} onChange={v => set('defaultTax', v)} /></Field>
           <Field label="هدف درآمد ماهانه (تومان)" hint="نوار پیشرفت آن در داشبورد نمایش داده می‌شود"><NumInput value={s.monthlyGoal || 0} onChange={v => set('monthlyGoal', v)} placeholder="0" /></Field>
+          <Field label="حاشیه سود هدف پروژه‌ها (%)" hint="پروژه‌ای که حاشیه سودش کمتر از این درصد باشد قرمز نمایش داده می‌شود"><NumField value={s.targetMargin ?? 30} min={0} max={100} onChange={v => set('targetMargin', v)} /></Field>
         </div>
         <div className="calc-box" style={{ marginTop: 14 }}><div className="r"><span>مثال روی 10 میلیون تومان</span><b>{moneyShort(10_000_000 * (s.defaultTax || 0) / 100)}</b></div><div className="r"><span>جمع با مالیات</span><b>{moneyShort(10_000_000 + 10_000_000 * (s.defaultTax || 0) / 100)}</b></div></div>
         <div className="modal-actions"><button className="btn btn-accent" onClick={save}><IconCheck width={16} height={16} /> ذخیره مالیات</button></div>
@@ -1284,7 +1430,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
   const validItems = items.filter((i: any) => i.desc.trim() && i.rate > 0)
   const clientProjects = db.projects.filter((pr: Project) => pr.clientId === clientId)
   const clientObj = db.clients.find((c: Client) => c.id === clientId)
-  const clientName = clientObj?.company || clientObj?.name || '—'
+  const clientName = clientObj?.name || '—'
   const save = () => {
     if (!clientId) return toast('ابتدا مشتری را انتخاب کنید', 'err')
     if (!validItems.length) return toast('حداقل یک ردیف خدمت با مبلغ وارد کنید', 'err')
@@ -1307,7 +1453,7 @@ function InvoiceFormModal({ db, inv, onClose, onSave, toast, onNewClient }: any)
       <p className="step-sub">فاکتور به نام چه کسی صادر می‌شود؟</p>
       <Field label="مشتری" req>
         <div style={{ display: 'flex', gap: 7 }}>
-          <Select className="big-inp" searchable value={clientId} onChange={v => { setClientId(v); setProjectId('') }} options={db.clients.map((c: Client) => ({ value: c.id, label: c.company || c.name, sub: c.company ? c.name : undefined }))} />
+          <Select className="big-inp" searchable value={clientId} onChange={v => { setClientId(v); setProjectId('') }} options={db.clients.map((c: Client) => ({ value: c.id, label: c.name }))} />
           {onNewClient && <button type="button" className="icon-btn" style={{ width: 48, height: 48, flex: '0 0 auto' }} title="مشتری جدید" onClick={onNewClient}><IconPlus /></button>}
         </div>
       </Field>
@@ -1397,7 +1543,7 @@ function InvoiceView({ db, inv, client, project, onClose, onPay, onEdit, onDelet
         <div style={{ textAlign: 'left' }}><div style={{ fontSize: 13, color: 'var(--muted)' }}>صورتحساب فروش خدمات</div><div className="num" style={{ fontSize: 22, fontWeight: 600 }}>{inv.number}</div><Badge tone={STATUS_META[st].tone}>{STATUS_META[st].label}</Badge></div>
       </div>
       <div className="doc-meta">
-        <div className="box"><small>صورتحساب برای</small><b>{client?.company || client?.name}</b><div style={{ fontSize: 13, color: 'var(--ink2)', marginTop: 3 }}>{client?.name}{client?.company ? '' : ''}<br />{client?.phone}{client?.email ? ' · ' + client.email : ''}<br />{client?.address || ''}</div></div>
+        <div className="box"><small>صورتحساب برای</small><b>{client?.name}</b><div style={{ fontSize: 13, color: 'var(--ink2)', marginTop: 3 }}>{client?.phone}{client?.email ? ' · ' + client.email : ''}<br />{client?.address || ''}</div></div>
         <div className="box"><small>جزئیات فاکتور</small><div style={{ fontSize: 13.5, lineHeight: 2 }}>تاریخ صدور: <b>{formatJalali(inv.issueDate)}</b><br />مهلت پرداخت: <b>{formatJalali(inv.dueDate)}</b> ({relDayLabel(inv.dueDate)}){project && <><br />پروژه: <b>{project.name}</b></>}</div></div>
       </div>
       <div className="table-wrap"><table><thead><tr><th>#</th><th>شرح خدمت</th><th>تعداد</th><th>نرخ واحد</th><th>مبلغ</th></tr></thead><tbody>
@@ -1439,7 +1585,7 @@ function GroupPayModal({ db, invoices, onClose, onConfirm }: any) {
   return <Modal open onClose={onClose} title="ثبت پرداخت گروهی" subtitle={`${faNum(invoices.length)} فاکتور با یک تراکنش واحد تسویه می‌شود`}>
     <div className="gp-list">
       {invoices.map((i: Invoice) => { const c = db.clients.find((x: Client) => x.id === i.clientId); const rem = invoiceRemaining(i); return <div className="gp-row" key={i.id}>
-        <div className="grow"><div className="t">{c?.company || c?.name || '—'}</div><div className="s"><span className="num">{i.number}</span> · مانده: <b className="num">{moneyShort(rem)}</b></div></div>
+        <div className="grow"><div className="t">{c?.name || '—'}</div><div className="s"><span className="num">{i.number}</span> · مانده: <b className="num">{moneyShort(rem)}</b></div></div>
         <div style={{ width: 150, flex: '0 0 auto' }}><NumInput value={amounts[i.id] || 0} onChange={v => setAmounts(a => ({ ...a, [i.id]: v }))} /></div>
       </div> })}
     </div>
@@ -1473,15 +1619,16 @@ function PaymentModal({ db, inv, onClose, onSave }: any) {
 
 function ExpenseFormModal({ db, exp, onClose, onSave, onDelete }: any) {
   const [step, setStep] = useState(0)
-  const steps = ['عنوان و دسته', 'مبلغ', 'تاریخ و پرداخت']
+  const steps = ['عنوان و دسته', 'مبلغ', 'تاریخ و پرداخت', 'فاکتور مرتبط']
   const [title, setTitle] = useState(exp?.title || ''); const [category, setCategory] = useState(exp?.category || EXPENSE_CATEGORIES[0])
   const [amount, setAmount] = useState(exp?.amount || 0); const [date, setDate] = useState(exp?.date || todayISO())
   const [accountId, setAccountId] = useState(exp?.accountId || db.accounts[0]?.id || ''); const [method, setMethod] = useState(exp?.method || 'انتقال بانکی')
-  const [projectId, setProjectId] = useState(exp?.projectId || ''); const [recurring, setRecurring] = useState(!!exp?.recurring); const [notes, setNotes] = useState(exp?.notes || '')
+  const [projectId, setProjectId] = useState(exp?.projectId || ''); const [invoiceId, setInvoiceId] = useState(exp?.invoiceId || ''); const [recurring, setRecurring] = useState(!!exp?.recurring); const [notes, setNotes] = useState(exp?.notes || '')
   const chips: { label: string; value: string; step: number }[] = []
   if (step >= 1) { chips.push({ label: 'هزینه', value: title.trim() || '—', step: 0 }); chips.push({ label: 'دسته', value: category, step: 0 }) }
   if (step >= 2) chips.push({ label: 'مبلغ', value: money(amount), step: 1 })
-  return <Modal open onClose={onClose} title={exp ? 'ویرایش هزینه' : 'ثبت هزینه جدید'} subtitle="سه قدم ساده — عنوان، مبلغ، پرداخت">
+  if (step >= 3) { const ivx = db.invoices.find((i: Invoice) => i.id === invoiceId); chips.push({ label: 'فاکتور مرتبط', value: ivx ? ivx.number : 'بدون فاکتور', step: 3 }) }
+  return <Modal open onClose={onClose} title={exp ? 'ویرایش هزینه' : 'ثبت هزینه جدید'} subtitle="چهار قدم ساده — عنوان، مبلغ، پرداخت، فاکتور مرتبط">
     <WizardSteps labels={steps} current={step} onGo={setStep} />
     <SumChips items={chips} onGo={setStep} />
     {step === 0 && <div className="step-panel" key="s0">
@@ -1514,21 +1661,26 @@ function ExpenseFormModal({ db, exp, onClose, onSave, onDelete }: any) {
         <Field label="توضیحات"><textarea className="input" placeholder="هر نکته‌ای که بعداً به یاد بیاورید…" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
       </div>
     </div>}
+    {step === 3 && <div className="step-panel" key="s3">
+      <h4 className="step-title">این هزینه به کدام فاکتور مربوط است؟</h4>
+      <p className="step-sub">در پایان ثبت، فاکتور مرتبط را انتخاب کنید تا هزینه در سود همان پروژه لحاظ شود؛ اگر هزینه عمومی است، «بدون فاکتور مرتبط» بماند.</p>
+      <Field label="فاکتور مرتبط" hint="اختیاری — هزینه‌های عمومی دفتر بدون فاکتور ثبت می‌شوند"><Select searchable value={invoiceId} onChange={setInvoiceId} placeholder="بدون فاکتور مرتبط" options={[{ value: '', label: 'بدون فاکتور مرتبط' }, ...db.invoices.filter((i: Invoice) => i.status !== 'cancelled').sort((x: Invoice, y: Invoice) => y.issueDate.localeCompare(x.issueDate)).map((i: Invoice) => ({ value: i.id, label: `${i.number} · ${db.clients.find((c: Client) => c.id === i.clientId)?.name || ''}`, sub: moneyShort(invoiceTotal(i)) }))]} /></Field>
+    </div>}
     <div className="wizard-actions">
       {step === 0
         ? <button className="btn btn-ghost" onClick={onClose}>انصراف</button>
         : <button className="btn btn-ghost" onClick={() => setStep(step - 1)}>بازگشت</button>}
       <span className="step-count">مرحله {faNum(step + 1)} از {faNum(steps.length)}</span>
-      {step < 2
-        ? <button className="btn btn-accent next-btn" disabled={step === 0 ? !title.trim() : !amount} onClick={() => setStep(step + 1)}>{step === 0 ? 'مرحله بعد: مبلغ' : 'مرحله بعد: تاریخ و پرداخت'}</button>
-        : <button className="btn btn-accent next-btn" disabled={!title.trim() || !amount} onClick={() => onSave({ id: exp?.id || uid(), title: title.trim(), category, amount, date, accountId, method, projectId: projectId || undefined, recurring, notes, createdAt: exp?.createdAt || todayISO() } as Expense)}><IconCheck width={16} height={16} /> {exp ? 'ذخیره تغییرات' : 'ثبت هزینه'}</button>}
+      {step < steps.length - 1
+        ? <button className="btn btn-accent next-btn" disabled={step === 0 ? !title.trim() : !amount} onClick={() => setStep(step + 1)}>{step === 0 ? 'مرحله بعد: مبلغ' : step === 1 ? 'مرحله بعد: تاریخ و پرداخت' : 'مرحله بعد: فاکتور مرتبط'}</button>
+        : <button className="btn btn-accent next-btn" disabled={!title.trim() || !amount} onClick={() => onSave({ id: exp?.id || uid(), title: title.trim(), category, amount, date, accountId, method, projectId: projectId || (invoiceId ? db.invoices.find((i: Invoice) => i.id === invoiceId)?.projectId : undefined), invoiceId: invoiceId || undefined, recurring, notes, createdAt: exp?.createdAt || todayISO() } as Expense)}><IconCheck width={16} height={16} /> {exp ? 'ذخیره تغییرات' : 'ثبت هزینه'}</button>}
       {exp && onDelete && <button className="btn btn-danger" style={{ marginInlineStart: 'auto' }} onClick={onDelete}><IconTrash width={15} height={15} /> حذف هزینه</button>}
     </div>
   </Modal>
 }
 
 function IncomeFormModal({ db, inc, onClose, onSave, onDelete }: any) {
-  const [title, setTitle] = useState(inc?.title || ''); const [category, setCategory] = useState(inc?.category || INCOME_CATEGORIES[0]); const [amount, setAmount] = useState(inc?.amount || 0); const [date, setDate] = useState(inc?.date || todayISO()); const [accountId, setAccountId] = useState(inc?.accountId || db.accounts[0]?.id || ''); const [notes, setNotes] = useState(inc?.notes || '')
+  const [title, setTitle] = useState(inc?.title || ''); const [category, setCategory] = useState(inc?.category || INCOME_CATEGORIES[0]); const [amount, setAmount] = useState(inc?.amount || 0); const [date, setDate] = useState(inc?.date || todayISO()); const [accountId, setAccountId] = useState(inc?.accountId || db.accounts[0]?.id || ''); const [notes, setNotes] = useState(inc?.notes || ''); const [invoiceId, setInvoiceId] = useState(inc?.invoiceId || '')
   return <Modal open onClose={onClose} title={inc ? 'ویرایش درآمد' : 'ثبت سایر درآمد'} subtitle="درآمدهایی غیر از دریافت فاکتور — مثل سود بانکی یا فروش جانبی">
     <div className="form-grid">
       <Field label="عنوان درآمد"><input className="input" value={title} onChange={e => setTitle(e.target.value)} placeholder="مثلاً سود سپرده بانکی" /></Field>
@@ -1536,19 +1688,20 @@ function IncomeFormModal({ db, inc, onClose, onSave, onDelete }: any) {
       <Field label="مبلغ (تومان)">{moneyField(amount, setAmount)}</Field>
       <Field label="تاریخ واریز"><JalaliDatePicker value={date} onChange={setDate} /></Field>
       <Field label="واریز به حساب"><Select value={accountId} onChange={setAccountId} options={db.accounts.map((a: Account) => ({ value: a.id, label: a.name, sub: `موجودی ${moneyShort(accountBalance(db, a.id))}` }))} /></Field>
+      <Field label="فاکتور مرتبط (اختیاری)"><Select searchable value={invoiceId} onChange={setInvoiceId} placeholder="بدون فاکتور مرتبط" options={[{ value: '', label: 'بدون فاکتور مرتبط' }, ...db.invoices.filter((i: Invoice) => i.status !== 'cancelled').sort((x: Invoice, y: Invoice) => y.issueDate.localeCompare(x.issueDate)).map((i: Invoice) => ({ value: i.id, label: `${i.number} · ${db.clients.find((c: Client) => c.id === i.clientId)?.name || ''}`, sub: moneyShort(invoiceTotal(i)) }))]} /></Field>
       <Field label="توضیحات"><input className="input" value={notes} onChange={e => setNotes(e.target.value)} /></Field>
     </div>
-    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!title.trim() || !amount} onClick={() => onSave({ id: inc?.id || uid(), title: title.trim(), category, amount, date, accountId, notes, createdAt: inc?.createdAt || todayISO() } as OtherIncome)}><IconCheck width={16} height={16} /> ذخیره درآمد</button>{inc && onDelete && <button className="btn btn-danger" style={{ marginInlineStart: 'auto' }} onClick={onDelete}><IconTrash width={15} height={15} /> حذف درآمد</button>}</div>
+    <div className="modal-actions"><button className="btn btn-ghost" onClick={onClose}>انصراف</button><button className="btn btn-accent" disabled={!title.trim() || !amount} onClick={() => onSave({ id: inc?.id || uid(), title: title.trim(), category, amount, date, accountId, invoiceId: invoiceId || undefined, notes, createdAt: inc?.createdAt || todayISO() } as OtherIncome)}><IconCheck width={16} height={16} /> ذخیره درآمد</button>{inc && onDelete && <button className="btn btn-danger" style={{ marginInlineStart: 'auto' }} onClick={onDelete}><IconTrash width={15} height={15} /> حذف درآمد</button>}</div>
   </Modal>
 }
 function ClientFormModal({ client, onClose, onSave }: any) {
   const [step, setStep] = useState(0)
   const steps = ['اطلاعات اصلی', 'اطلاعات بیشتر']
-  const [f, setF] = useState({ name: client?.name || '', company: client?.company || '', phone: client?.phone || '', email: client?.email || '', address: client?.address || '', notes: client?.notes || '' })
+  const [f, setF] = useState({ name: client?.name || '', phone: client?.phone || '', email: client?.email || '', address: client?.address || '', notes: client?.notes || '' })
   const set = (k: string, v: string) => setF({ ...f, [k]: v })
   const chips: { label: string; value: string; step: number }[] = []
   if (step >= 1) {
-    chips.push({ label: 'مشتری', value: f.company || f.name || '—', step: 0 })
+    chips.push({ label: 'مشتری', value: f.name || '—', step: 0 })
     if (f.phone) chips.push({ label: 'موبایل', value: f.phone, step: 0 })
   }
   return <Modal open onClose={onClose} title={client ? 'ویرایش مشتری' : 'افزودن مشتری جدید'} subtitle="دو قدم ساده — اسم و تماس، بعد بقیه اطلاعات">
@@ -1559,7 +1712,6 @@ function ClientFormModal({ client, onClose, onSave }: any) {
       <p className="step-sub">نام و شماره تماس برای شروع کافی است.</p>
       <div className="form-grid">
         <Field label="نام مشتری" req><input className="input big-inp" value={f.name} onChange={e => set('name', e.target.value)} placeholder="مثلاً سارا محمدی" autoFocus /></Field>
-        <Field label="نام شرکت یا برند" hint="فاکتورها با نام شرکت صادر می‌شود"><input className="input" value={f.company} onChange={e => set('company', e.target.value)} placeholder="مثلاً کافه آرامش" /></Field>
         <Field label="شماره موبایل" hint="برای ارسال فاکتور و پیگیری پرداخت"><input className="input" value={f.phone} onChange={e => set('phone', e.target.value)} placeholder="0912 …" dir="ltr" style={{ textAlign: 'right' }} /></Field>
       </div>
     </div>}
@@ -1589,7 +1741,7 @@ function ProjectFormModal({ db, proj, onClose, onSave }: any) {
   return <Modal open onClose={onClose} title={proj ? 'ویرایش پروژه' : 'تعریف پروژه جدید'} subtitle="بودجه، پیشرفت و مهلت تحویل را مشخص کنید">
     <div className="form-grid">
       <Field label="نام پروژه"><input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="مثلاً طراحی فروشگاه اینترنتی…" autoFocus /></Field>
-      <Field label="مشتری"><Select searchable value={clientId} onChange={setClientId} options={db.clients.map((c: Client) => ({ value: c.id, label: c.company || c.name, sub: c.company ? c.name : undefined }))} /></Field>
+      <Field label="مشتری"><Select searchable value={clientId} onChange={setClientId} options={db.clients.map((c: Client) => ({ value: c.id, label: c.name }))} /></Field>
       <Field label="نوع خدمت"><Select value={service} onChange={setService} options={['طراحی وب‌سایت', 'برندینگ', 'تبلیغات دیجیتال', 'تولید محتوا', 'مشاوره', 'پشتیبانی و نگهداری', 'سئو', 'اپلیکیشن موبایل', 'سایر خدمات'].map(x => ({ value: x, label: x }))} /></Field>
       <Field label="وضعیت"><Select value={status} onChange={v => setStatus(v as any)} options={[{ value: 'active', label: 'در حال انجام' }, { value: 'paused', label: 'متوقف' }, { value: 'completed', label: 'تکمیل‌شده' }]} /></Field>
       <Field label="بودجه کل پروژه (تومان)">{moneyField(budget, setBudget)}</Field>
@@ -1692,11 +1844,11 @@ function ClientStatementModal({ db, client, onClose }: any) {
   const totalDebit = rows.reduce((s: number, r: any) => s + r.debit, 0)
   const totalCredit = rows.reduce((s: number, r: any) => s + r.credit, 0)
   const owed = totalDebit - totalCredit
-  return <Modal open onClose={onClose} title={`صورتحساب ${client.company || client.name}`} subtitle="گردش بدهی و دریافتی مشتری از ابتدا تا امروز" wide>
+  return <Modal open onClose={onClose} title={`صورتحساب ${client.name}`} subtitle="گردش بدهی و دریافتی مشتری از ابتدا تا امروز" wide>
     <div className="stmt-print">
       <div className="stmt-head">
         <div><b style={{ fontSize: 15 }}>{db.settings.businessName}</b><br />{db.settings.businessSub}<br />{db.settings.phone}</div>
-        <div style={{ textAlign: 'left' }}>مشتری: <b>{client.company || client.name}</b><br />{client.phone}{client.email && <><br />{client.email}</>}<br />تاریخ تهیه: {formatJalali(todayISO())}</div>
+        <div style={{ textAlign: 'left' }}>مشتری: <b>{client.name}</b><br />{client.phone}{client.email && <><br />{client.email}</>}<br />تاریخ تهیه: {formatJalali(todayISO())}</div>
       </div>
       {rows.length === 0 ? <Empty title="تراکنشی نیست" desc="برای این مشتری هنوز فاکتور یا دریافتی ثبت نشده است." /> :
       <div className="table-wrap"><table>
@@ -1723,9 +1875,9 @@ function ClientDetail({ db, client, onClose, onEdit, onViewInvoice, onNewInvoice
   const projs = db.projects.filter((p: Project) => p.clientId === client.id)
   const invoiced = invs.filter((i: Invoice) => i.status !== 'cancelled').reduce((s: number, i: Invoice) => s + invoiceTotal(i), 0)
   const paid = invs.reduce((s: number, i: Invoice) => s + invoicePaid(i), 0); const owed = invoiced - paid
-  return <><Modal open onClose={onClose} title={client.company || client.name} subtitle={`${client.name} · مشتری از ${formatJalali(client.createdAt)}`} wide>
+  return <><Modal open onClose={onClose} title={client.name} subtitle={`مشتری از ${formatJalali(client.createdAt)}`} wide>
     <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap', marginBottom: 16 }}>
-      <Avatar name={client.company || client.name} size={54} />
+      <Avatar name={client.name} size={54} />
       <div style={{ flex: 1, minWidth: 220, fontSize: 13.5, color: 'var(--ink2)', lineHeight: 2 }}>موبایل: <b>{client.phone}</b>{client.email && <> · ایمیل: {client.email}</>}<br />{client.address}{client.notes && <><br /><span style={{ color: 'var(--muted)' }}>{client.notes}</span></>}</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button className="btn btn-ghost" onClick={() => setStmtOpen(true)}><IconPrint width={16} height={16} /> صورتحساب</button><button className="btn btn-ghost" onClick={onEdit}><IconEdit width={15} height={15} /> ویرایش</button><button className="btn btn-accent" onClick={onNewInvoice}><IconPlus width={15} height={15} /> فاکتور جدید</button></div>
     </div>
